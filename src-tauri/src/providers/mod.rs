@@ -575,6 +575,48 @@ mod live_tests {
         }
         track_roundtrip(ProviderId::Deezer).await;
     }
+    /// Uses the settings saved by an installed LRCGet++ (LRCGETPP_DB=path to db.sqlite3).
+    fn ctx_from_app_db() -> Option<ProviderContext> {
+        let path = std::env::var("LRCGETPP_DB").ok()?;
+        let db = rusqlite::Connection::open(path).ok()?;
+        let settings = crate::settings_store::get_settings(&db).ok()?;
+        Some(ProviderContext::new(settings, "https://lrclib.net".to_owned()))
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn live_tidal_from_app_db() {
+        let Some(ctx) = ctx_from_app_db() else {
+            println!("skipped: set LRCGETPP_DB");
+            return;
+        };
+        match search_tracks(ProviderId::Tidal, &ctx, "Blinding Lights", "The Weeknd", "", Some(200.0)).await {
+            Ok(found) => {
+                println!("search ok: {} candidates", found.len());
+                for c in found.iter().take(3) {
+                    println!("   {} | {} | {:?} | {:?}s | id {}", c.title, c.artist, c.album, c.duration, c.id);
+                }
+                if let Some(first) = found.first() {
+                    match fetch_lyrics(ProviderId::Tidal, &ctx, &first.id).await {
+                        Ok(l) => {
+                            println!("lyrics ok: synced={} plain={}", l.has_synced(), l.has_plain());
+                            if let Some(s) = &l.synced {
+                                println!("   {}", s.lines().take(3).collect::<Vec<_>>().join(" / "));
+                            }
+                            assert!(l.has_synced());
+                        }
+                        Err(e) => println!("lyrics ERROR: {e:#}"),
+                    }
+                }
+            }
+            Err(e) => println!("search ERROR: {e:#}"),
+        }
+        match search_albums(ProviderId::Tidal, &ctx, "Hail to the Thief", "Radiohead").await {
+            Ok(a) => println!("album search ok: {}", a.len()),
+            Err(e) => println!("album search ERROR: {e:#}"),
+        }
+    }
+
     #[tokio::test]
     #[ignore]
     async fn live_netease() {

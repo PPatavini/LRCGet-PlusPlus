@@ -1,5 +1,5 @@
 //! TIDAL: OAuth device login (Android TV client, as in OrpheusDL's tidal
-//! module), then catalogue + `/tracks/{id}/lyrics`. Tokens are stored in
+//! module), catalogue from the v1 API, lyrics from the official v2 API. Tokens are stored in
 //! LRCGet++ settings and refreshed automatically.
 
 use super::http::{array_at, client, f64_at, join_names, send_json, status_of, str_at, u32_at};
@@ -12,6 +12,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const AUTH: &str = "https://auth.tidal.com/v1/oauth2";
 const API: &str = "https://api.tidal.com/v1";
+const OPENAPI: &str = "https://openapi.tidal.com/v2";
 const UA: &str = "TIDAL_ANDROID/1039 okhttp/3.14.9";
 
 fn now() -> i64 {
@@ -207,15 +208,74 @@ pub async fn album_tracks(ctx: &ProviderContext, album_id: &str) -> Result<Vec<T
     Ok(array_at(&v, "/items").iter().map(track_to_candidate).collect())
 }
 
+/// Lyrics from TIDAL's official v2 API. The v1 `/tracks/{id}/lyrics` endpoint
+/// (used by OrpheusDL) is retired: it forwards to `/lyrics/public/{id}` and
+/// answers 404 for every track.
 pub async fn fetch_lyrics(ctx: &ProviderContext, id: &str) -> Result<FetchedLyrics> {
-    let v = match api(ctx, &format!("/tracks/{id}/lyrics"), &[("deviceType", "TV"), ("locale", "en_US")]).await {
-        Ok(v) => v,
-        Err(e) if status_of(&e) == Some(404) => return Ok(FetchedLyrics::default()),
-        Err(e) => return Err(e),
+    let s = ctx.settings();
+    if s.tidal_refresh_token.is_empty() && s.tidal_access_token.is_empty() {
+        bail!("TIDAL: not logged in — use \"Log in to TIDAL\" in LRCGet++ settings");
+    }
+    if s.tidal_access_token.is_empty() || s.tidal_expires_at - 60 < now() {
+        refresh(ctx).await?;
+    }
+    let mut v = Value::Null;
+    for attempt in 0..2 {
+        let s = ctx.settings();
+        let country = if s.tidal_country_code.is_empty() { "US".to_owned() } else { s.tidal_country_code.clone() };
+        let result = send_json(
+            "TIDAL",
+            client()
+                .get(format!("{OPENAPI}/tracks/{id}/relationships/lyrics"))
+                .header("accept", "application/vnd.api+json")
+                .bearer_auth(&s.tidal_access_token)
+                .query(&[("countryCode", country.as_str()), ("include", "lyrics")]),
+        )
+        .await;
+        match result {
+            Ok(value) => {
+                v = value;
+                break;
+            }
+            Err(e) if attempt == 0 && matches!(status_of(&e), Some(401) | Some(403)) => refresh(ctx).await?,
+            Err(e) if status_of(&e) == Some(404) => return Ok(FetchedLyrics::default()),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(lyrics_from_v2(&v))
+}
+
+fn lyrics_from_v2(v: &Value) -> FetchedLyrics {
+    let lyrics = array_at(v, "/included")
+        .iter()
+        .find(|item| str_at(item, "/type").as_deref() == Some("lyrics"));
+    let Some(lyrics) = lyrics else {
+        return FetchedLyrics::default();
     };
-    Ok(FetchedLyrics {
-        synced: str_at(&v, "/subtitles"),
-        plain: str_at(&v, "/lyrics"),
+    FetchedLyrics {
+        synced: str_at(lyrics, "/attributes/lrcText"),
+        plain: str_at(lyrics, "/attributes/text"),
         ..Default::default()
-    })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_v2_lyrics() {
+        let v = serde_json::json!({
+            "data": [{"id": "x", "type": "lyrics"}],
+            "included": [{"id": "x", "type": "lyrics", "attributes": {
+                "lrcText": "[00:13.14]Yeah\n[00:27.10]I've been tryna call",
+                "text": "Yeah\n\nI've been tryna call",
+                "technicalStatus": "OK"
+            }}]
+        });
+        let l = lyrics_from_v2(&v);
+        assert!(l.synced.unwrap().starts_with("[00:13.14]Yeah"));
+        assert_eq!(l.plain.as_deref(), Some("Yeah\n\nI've been tryna call"));
+        assert!(lyrics_from_v2(&serde_json::json!({"data": [], "included": []})).is_empty());
+    }
 }
