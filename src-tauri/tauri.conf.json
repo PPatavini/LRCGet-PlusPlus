@@ -12,7 +12,14 @@
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "timestampUrl": "",
+      "nsis": {
+        "languages": [
+          "English",
+          "Italian"
+        ],
+        "displayLanguageSelector": false
+      }
     },
     "externalBin": [],
     "icon": [
