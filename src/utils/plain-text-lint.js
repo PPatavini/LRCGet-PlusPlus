@@ -1,3 +1,4 @@
+import { t } from '@/i18n/index.js'
 export const executeLint = source => {
   const lines = source.split('\n').map(line => line.trim())
   const problems = []
@@ -14,7 +15,7 @@ export const executeLint = source => {
         problems.push({
           line: index + 1,
           severity: 'error',
-          message: 'Line cannot start with an opening square bracket',
+          message: t('Line cannot start with an opening square bracket'),
         })
       }
     } else {
@@ -23,7 +24,7 @@ export const executeLint = source => {
         problems.push({
           line: index + 1,
           severity: 'error',
-          message: 'Unnecessary empty line',
+          message: t('Unnecessary empty line'),
         })
       }
     }

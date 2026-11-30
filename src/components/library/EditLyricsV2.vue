@@ -32,7 +32,7 @@
           :disabled="isInstrumental"
           @click="activeTab = 'plain'"
         >
-          Plain
+          {{ $t('Plain') }}
         </button>
         <button
           class="button text-sm h-8 w-24 rounded-r-full rounded-l-none"
@@ -46,13 +46,13 @@
           :disabled="isInstrumental"
           @click="activeTab = 'synced'"
         >
-          Synced
+          {{ $t('Synced') }}
         </button>
       </div>
 
       <button
         class="button button-normal p-1.5 rounded-full text-sm h-8 w-8 ml-2"
-        title="Keyboard shortcuts"
+        :title="$t('Keyboard shortcuts')"
         @click="openShortcutsModal"
       >
         <Keyboard class="text-base" />
@@ -78,13 +78,13 @@
         <div
           class="w-full max-w-lg rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 shadow-lg"
         >
-          <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-200">Track is marked as instrumental</h3>
+          <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-200">{{ $t('Track is marked as instrumental') }}</h3>
           <div class="mt-4 flex flex-wrap gap-2">
             <button
               class="button button-normal px-2 py-1 text-xs rounded-full"
               @click="setInstrumental(false)"
             >
-              Unmark as instrumental
+              {{ $t('Unmark as instrumental') }}
             </button>
           </div>
         </div>
@@ -139,6 +139,7 @@
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 import { useToast } from 'vue-toastification'
 import { useModal } from 'vue-final-modal'
@@ -360,15 +361,15 @@ const handleImportLrcFile = async () => {
     const parsedLines = parseLrcLines(content)
 
     if (parsedLines.length === 0) {
-      toast.error('No valid synced lines found in the selected file')
+      toast.error(t('No valid synced lines found in the selected file'))
       return
     }
 
     updateSyncedLines(parsedLines)
-    toast.success(`Imported ${parsedLines.length} synced lines`)
+    toast.success(t('Imported {count} synced lines', { count: parsedLines.length }))
   } catch (error) {
     console.error(error)
-    toast.error(error?.toString?.() || 'Failed to import LRC file')
+    toast.error(tBackend(error?.toString?.()) || t('Failed to import LRC file'))
   }
 }
 
@@ -376,22 +377,22 @@ const handlePasteLrc = async () => {
   try {
     const text = await readText()
     if (!text || !text.trim()) {
-      toast.error('Clipboard is empty')
+      toast.error(t('Clipboard is empty'))
       return
     }
 
     const parsedLines = parseLrcLines(text)
 
     if (parsedLines.length === 0) {
-      toast.error('No valid synced lines found in clipboard')
+      toast.error(t('No valid synced lines found in clipboard'))
       return
     }
 
     updateSyncedLines(parsedLines)
-    toast.success(`Imported ${parsedLines.length} synced lines`)
+    toast.success(t('Imported {count} synced lines', { count: parsedLines.length }))
   } catch (error) {
     console.error(error)
-    toast.error(error?.toString?.() || 'Failed to paste LRC from clipboard')
+    toast.error(tBackend(error?.toString?.()) || t('Failed to paste LRC from clipboard'))
   }
 }
 

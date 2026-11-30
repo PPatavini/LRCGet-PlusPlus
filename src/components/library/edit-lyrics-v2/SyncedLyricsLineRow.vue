@@ -14,7 +14,7 @@
         class="button p-1 rounded-full text-sm h-6 w-6"
         :class="line.start_ms ? 'button-normal' : 'button-disabled'"
         :disabled="!line.start_ms"
-        title="Play line"
+        :title="$t('Play line')"
         @click.stop="emit('play-line', index)"
       >
         <Play />
@@ -79,8 +79,8 @@
             ? 'bg-emerald-500 border-emerald-500 dark:bg-emerald-400 dark:border-emerald-400'
             : 'bg-neutral-300 border-neutral-400 dark:bg-neutral-600 dark:border-neutral-500'
         "
-        :title="hasWordSync ? 'Word synced' : 'Word not synced'"
-        :aria-label="hasWordSync ? 'Word synced' : 'Word not synced'"
+        :title="hasWordSync ? $t('Word synced') : $t('Word not synced')"
+        :aria-label="hasWordSync ? $t('Word synced') : $t('Word not synced')"
       />
 
       <template v-if="hasWordSync">
@@ -144,7 +144,7 @@
       <button
         v-show="isLineControlsVisible"
         class="button p-1 rounded-full text-sm h-6 w-6 bg-neutral-200 hover:bg-neutral-300 dark:bg-neutral-700 hover:dark:bg-neutral-600 text-red-500 dark:text-red-400"
-        title="Delete line"
+        :title="$t('Delete line')"
         @click.stop="emit('delete-line', index)"
       >
         <Trash />
@@ -154,6 +154,7 @@
 </template>
 
 <script setup>
+import { t } from '@/i18n/index.js'
 import { computed, ref } from 'vue'
 import Play from '~icons/mdi/play'
 import Equal from '~icons/mdi/equal'
@@ -315,14 +316,14 @@ const endTimestampPillClass = computed(() => ({
 
 const endTimestampPillTitle = computed(() => {
   if (props.endTimestampDiffDirection === 'before') {
-    return 'End timestamp is before next line start (gap)'
+    return t('End timestamp is before next line start (gap)')
   }
 
   if (props.endTimestampDiffDirection === 'after') {
-    return 'End timestamp is after next line start (overlap)'
+    return t('End timestamp is after next line start (overlap)')
   }
 
-  return 'End timestamp'
+  return t('End timestamp')
 })
 
 // Check if line has word-by-word synced data

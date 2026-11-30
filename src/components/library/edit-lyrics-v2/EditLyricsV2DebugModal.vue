@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="YAML Debug"
+    :title="$t('YAML Debug')"
     :esc-to-close="true"
     :click-to-close="true"
     content-class="w-full h-[90vh] max-w-screen-lg"
@@ -19,7 +19,7 @@
       >
         <span class="flex items-center gap-1">
           <ContentCopy class="text-base" />
-          {{ copied ? 'Copied!' : 'Copy' }}
+          {{ copied ? $t('Copied!') : $t('Copy') }}
         </span>
       </button>
     </div>

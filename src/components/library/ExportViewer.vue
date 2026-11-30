@@ -2,7 +2,7 @@
   <BaseModal
     content-class="w-full h-[80vh] max-w-screen-md"
     body-class="flex flex-col h-full min-h-0 justify-between gap-6"
-    :title="isFinished ? 'Export Complete' : 'Exporting Lyrics'"
+    :title="isFinished ? $t('Export Complete') : $t('Exporting Lyrics')"
     @close="checkAndClose"
   >
     <div class="flex flex-col items-center justify-center gap-1">
@@ -10,10 +10,10 @@
         <div class="bg-hoa-1100 h-1" :style="{ width: progressWidth }" />
       </div>
       <div class="text-[0.7rem] text-neutral-500 dark:text-neutral-500 flex gap-3">
-        <span>{{ exportedCount }} EXPORTED</span>
-        <span>{{ skippedCount }} SKIPPED</span>
-        <span>{{ errorCount }} ERRORS</span>
-        <span>{{ totalCount }} TOTAL</span>
+        <span>{{ exportedCount }} {{ $t('EXPORTED') }}</span>
+        <span>{{ skippedCount }} {{ $t('SKIPPED') }}</span>
+        <span>{{ errorCount }} {{ $t('ERRORS') }}</span>
+        <span>{{ totalCount }} {{ $t('TOTAL') }}</span>
       </div>
     </div>
 
@@ -28,7 +28,7 @@
         >
           <strong>{{ logItem.title }} - {{ logItem.artistName }}</strong
           >:
-          <span>{{ logItem.message }}</span>
+          <span>{{ $tb(logItem.message) }}</span>
         </div>
         <!-- Show per-format details if available -->
         <div
@@ -40,7 +40,7 @@
             :key="detail.format"
             :class="getDetailStatusClass(detail)"
           >
-            • {{ detail.format }}: {{ getDetailMessage(detail) }}
+            • {{ detail.format }}: {{ $tb(getDetailMessage(detail)) }}
           </div>
         </div>
       </div>
@@ -53,10 +53,10 @@
           class="button button-primary px-8 py-2 rounded-full"
           @click="checkAndClose"
         >
-          Finish
+          {{ $t('Finish') }}
         </button>
         <button v-else class="button button-normal px-8 py-2 rounded-full" @click="handleStop">
-          Stop
+          {{ $t('Stop') }}
         </button>
       </div>
     </template>

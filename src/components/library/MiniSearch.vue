@@ -37,7 +37,7 @@
                 v-model="filters.syncedLyricsTracks"
                 name="synced-lyrics"
               >
-                <span class="dropdown-label">Synced lyrics tracks</span>
+                <span class="dropdown-label">{{ $t('Synced lyrics tracks') }}</span>
               </CheckboxButton>
             </label>
             <label class="dropdown-item">
@@ -46,7 +46,7 @@
                 v-model="filters.plainLyricsTracks"
                 name="plain-lyrics"
               >
-                <span class="dropdown-label">Plain lyrics tracks</span>
+                <span class="dropdown-label">{{ $t('Plain lyrics tracks') }}</span>
               </CheckboxButton>
             </label>
             <label class="dropdown-item">
@@ -55,12 +55,12 @@
                 v-model="filters.instrumentalTracks"
                 name="instrumental"
               >
-                <span class="dropdown-label">Instrumental tracks</span>
+                <span class="dropdown-label">{{ $t('Instrumental tracks') }}</span>
               </CheckboxButton>
             </label>
             <label class="dropdown-item">
               <CheckboxButton id="no-lyrics" v-model="filters.noLyricsTracks" name="no-lyrics">
-                <span class="dropdown-label">No lyrics tracks</span>
+                <span class="dropdown-label">{{ $t('No lyrics tracks') }}</span>
               </CheckboxButton>
             </label>
           </div>
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import { t } from '@/i18n/index.js'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useSearchLibrary } from '@/composables/search-library.js'
 import Magnify from '~icons/mdi/magnify'
@@ -88,11 +89,11 @@ const searchInput = ref('')
 const placeholder = computed(() => {
   switch (props.activeTab) {
     case 'albums':
-      return 'Search for albums...'
+      return t('Search for albums...')
     case 'artists':
-      return 'Search for artists...'
+      return t('Search for artists...')
     default:
-      return 'Search for tracks...'
+      return t('Search for tracks...')
   }
 })
 

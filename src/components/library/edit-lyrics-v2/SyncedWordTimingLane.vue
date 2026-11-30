@@ -6,26 +6,26 @@
     <!-- Empty state - no line selected -->
     <div v-if="!hasSelectedLine" class="flex items-center justify-center h-full">
       <span class="text-sm text-neutral-700 dark:text-neutral-400 italic">
-        Select a lyric line to edit word timings
+        {{ $t('Select a lyric line to edit word timings') }}
       </span>
     </div>
 
     <!-- Feature not available states -->
     <div v-else-if="!hasLineContent" class="flex items-center justify-center h-full">
       <span class="text-sm text-neutral-700 dark:text-neutral-400 italic">
-        Add lyrics content to enable word timing
+        {{ $t('Add lyrics content to enable word timing') }}
       </span>
     </div>
 
     <div v-else-if="!hasLineStartTime" class="flex items-center justify-center h-full">
       <span class="text-sm text-neutral-700 dark:text-neutral-400 italic">
-        Sync the line (set start time) to enable word timing
+        {{ $t('Sync the line (set start time) to enable word timing') }}
       </span>
     </div>
 
     <div v-else-if="!hasLineEndTime" class="flex items-center justify-center h-full">
       <span class="text-sm text-neutral-700 dark:text-neutral-400 italic">
-        Set the line end timestamp to define the timing window
+        {{ $t('Set the line end timestamp to define the timing window') }}
       </span>
     </div>
 
@@ -48,7 +48,7 @@
             @click="handlePlayLine"
           >
             <Play class="w-3.5 h-3.5" />
-            <span>Play</span>
+            <span>{{ $t('Play') }}</span>
           </button>
           <button
             class="button button-primary text-xs px-2 py-1 rounded flex items-center gap-1"
@@ -56,15 +56,15 @@
             @click="handleSyncWord"
           >
             <Equal class="w-3.5 h-3.5" />
-            <span>Sync word</span>
+            <span>{{ $t('Sync word') }}</span>
           </button>
           <button
             class="button button-normal text-xs px-2 py-1 rounded flex items-center gap-1"
-            title="Reset word timings to default state"
+            :title="$t('Reset word timings to default state')"
             @click="handleResetWords"
           >
             <Close class="w-3.5 h-3.5" />
-            <span>Reset</span>
+            <span>{{ $t('Reset') }}</span>
           </button>
         </div>
       </div>

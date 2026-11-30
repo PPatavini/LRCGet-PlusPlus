@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="Choose a reference track"
+    :title="$t('Choose a reference track')"
     content-class="w-full max-w-xl h-full max-h-[80vh]"
     body-class="flex flex-col h-full"
     :close-button="true"
@@ -12,7 +12,7 @@
         v-model="searchQuery"
         type="text"
         class="w-full input px-10 py-2"
-        placeholder="Search tracks in library..."
+        :placeholder="$t('Search tracks in library...')"
         autofocus
       />
       <div class="absolute top-0 left-0 w-10 h-full flex items-center justify-center">
@@ -64,7 +64,7 @@
       class="h-full text-center py-8 text-neutral-500 dark:text-neutral-400"
     >
       <Magnify class="text-3xl mx-auto mb-2 opacity-50" />
-      <div class="text-sm">No tracks found</div>
+      <div class="text-sm">{{ $t('No tracks found') }}</div>
     </div>
 
     <div
@@ -72,7 +72,7 @@
       class="h-full text-center py-8 text-neutral-500 dark:text-neutral-400"
     >
       <Music class="text-3xl mx-auto mb-2 opacity-50" />
-      <div class="text-sm">Type to search your library</div>
+      <div class="text-sm">{{ $t('Type to search your library') }}</div>
     </div>
 
     <!-- Footer -->
@@ -85,7 +85,7 @@
         >
           <FolderOpen v-if="!isSelectingFile" />
           <Loading v-else class="animate-spin" />
-          <span>Choose file...</span>
+          <span>{{ $t('Choose file...') }}</span>
         </button>
 
         <button
@@ -94,7 +94,7 @@
           :disabled="!canEditWithAudio"
           @click="editWithAudio"
         >
-          Edit with audio
+          {{ $t('Edit with audio') }}
         </button>
       </div>
     </template>
@@ -102,6 +102,7 @@
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { ref, computed, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
@@ -180,7 +181,7 @@ const loadTracks = async () => {
     allTracks.value = await invoke('get_tracks')
   } catch (error) {
     console.error('Error loading tracks:', error)
-    toast.error('Failed to load tracks')
+    toast.error(t('Failed to load tracks'))
   } finally {
     isLoading.value = false
   }
@@ -214,7 +215,7 @@ const selectAudioFile = async () => {
     }
   } catch (error) {
     console.error('Error selecting file:', error)
-    toast.error(`Failed to read audio file: ${error}`)
+    toast.error(t('Failed to read audio file: {error}', { error: tBackend(String(error)) }))
   } finally {
     isSelectingFile.value = false
   }

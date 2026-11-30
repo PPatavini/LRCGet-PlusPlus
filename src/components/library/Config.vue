@@ -1,16 +1,16 @@
 <template>
   <BaseModal
-    title="Configuration"
+    :title="$t('Configuration')"
     body-class="flex flex-col h-full justify-between overflow-y-auto"
     @before-open="beforeOpenHandler"
     @close="emit('close')"
   >
     <div class="flex flex-col gap-8">
       <div>
-        <label class="group-label mb-4">Common</label>
+        <label class="group-label mb-4">{{ $t('Common') }}</label>
 
         <div class="flex flex-col mb-4">
-          <label class="block mb-2 child-label">Download lyrics for:</label>
+          <label class="block mb-2 child-label">{{ $t('Download lyrics for:') }}</label>
 
           <RadioButton
             id="download-lyrics-for-all"
@@ -19,7 +19,7 @@
             name="download-lyrics-for"
             value="all"
           >
-            All tracks (overwrite existing lyrics)
+            {{ $t('All tracks (overwrite existing lyrics)') }}
           </RadioButton>
 
           <RadioButton
@@ -29,7 +29,7 @@
             name="download-lyrics-for"
             value="skipSynced"
           >
-            Only tracks without synced lyrics
+            {{ $t('Only tracks without synced lyrics') }}
           </RadioButton>
 
           <RadioButton
@@ -39,25 +39,25 @@
             name="download-lyrics-for"
             value="skipPlain"
           >
-            Only tracks without any lyrics
+            {{ $t('Only tracks without any lyrics') }}
           </RadioButton>
         </div>
 
         <!-- Total lines number should always show in search result, this configuration is not necessary -->
         <!-- <div class="flex flex-col mb-4">
-          <label class="block mb-2 child-label">Search settings</label>
+          <label class="block mb-2 child-label">{{ $t('Search settings') }}</label>
 
           <CheckboxButton id="show-line-count" v-model="showLineCount" name="show-line-count">
-            Show the number of lines a lyric file has in the search menu
+            {{ $t('Show the number of lines a lyric file has in the search menu') }}
           </CheckboxButton>
         </div> -->
 
         <div class="flex flex-col mb-4">
-          <label class="block mb-2 child-label">Theme mode</label>
+          <label class="block mb-2 child-label">{{ $t('Theme mode') }}</label>
 
           <div class="flex gap-4">
             <RadioButton id="theme-auto" v-model="editingThemeMode" name="theme-mode" value="auto">
-              Auto
+              {{ $t('Auto') }}
             </RadioButton>
 
             <RadioButton
@@ -66,17 +66,17 @@
               name="theme-mode"
               value="light"
             >
-              Light
+              {{ $t('Light') }}
             </RadioButton>
 
             <RadioButton id="theme-dark" v-model="editingThemeMode" name="theme-mode" value="dark">
-              Dark
+              {{ $t('Dark') }}
             </RadioButton>
           </div>
         </div>
 
         <div class="flex flex-col">
-          <label class="block mb-2 child-label" for="lrclib-instance">LRCLIB instance</label>
+          <label class="block mb-2 child-label" for="lrclib-instance">{{ $t('LRCLIB instance') }}</label>
           <input
             id="lrclib-instance"
             v-model="editingLrclibInstance"
@@ -88,15 +88,14 @@
       </div>
 
       <div>
-        <label class="group-label mb-4">Experimental</label>
+        <label class="group-label mb-4">{{ $t('Experimental') }}</label>
 
         <div class="flex items-start">
           <CheckboxButton id="try-embed-lyrics" v-model="tryEmbedLyrics" name="try-embed-lyrics">
             <div class="flex flex-col">
-              <span class="mb-0.5">Enable embed lyrics option</span>
+              <span class="mb-0.5">{{ $t('Enable embed lyrics option') }}</span>
               <span class="text-xs text-yellow-700 dark:text-yellow-400"
-                >This option could corrupt your track files. Make sure to backup your library before
-                enabling it.</span
+                >{{ $t('This option could corrupt your track files. Make sure to backup your library before enabling it.') }}</span
               >
             </div>
           </CheckboxButton>
@@ -105,19 +104,19 @@
 
       <div class="flex flex-col gap-1">
         <a href="#" class="link hidden" @click="refreshLibrary"
-          >Scan for new and modified tracks...</a
+          >{{ $t('Scan for new and modified tracks...') }}</a
         >
         <a href="#" class="link" @click="fullScanLibrary"
-          >Reset library and perform full scan...</a
+          >{{ $t('Reset library and perform full scan...') }}</a
         >
         <a href="#" class="link" @click="manageDirectories"
-          >Add and remove scanning directories...</a
+          >{{ $t('Add and remove scanning directories...') }}</a
         >
       </div>
     </div>
 
     <template #footer>
-      <button class="button button-primary px-8 py-2 rounded-full" @click="save">Save</button>
+      <button class="button button-primary px-8 py-2 rounded-full" @click="save">{{ $t('Save') }}</button>
     </template>
   </BaseModal>
 </template>

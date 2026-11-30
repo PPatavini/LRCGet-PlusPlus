@@ -58,11 +58,11 @@
             <button
               class="z-10 absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1 rounded text-xs font-bold bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 shadow"
               type="button"
-              :aria-label="copied ? 'Copied' : 'Copy'"
+              :aria-label="copied ? $t('Copied') : $t('Copy')"
               @click.stop="onCopy"
             >
               <ContentCopy class="w-4 h-4" />
-              <span>{{ copied ? 'Copied' : 'Copy' }}</span>
+              <span>{{ copied ? $t('Copied') : $t('Copy') }}</span>
             </button>
 
             <div

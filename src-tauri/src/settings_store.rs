@@ -27,6 +27,10 @@ pub struct PlusSettings {
 
     pub musixmatch_token: String,
     pub spotify_sp_dc: String,
+    /// Web-player Bearer token pasted by the user (lyrics); ~1 hour validity.
+    pub spotify_auth_token: String,
+    /// Unix seconds; set to paste time + 3600, cleared on 401.
+    pub spotify_auth_token_expires_at: i64,
     /// The user's own Spotify developer app (official Web API for search/albums).
     pub spotify_client_id: String,
     pub spotify_redirect_uri: String,
@@ -63,6 +67,8 @@ impl Default for PlusSettings {
             genius_plain_fallback: true,
             musixmatch_token: String::new(),
             spotify_sp_dc: String::new(),
+            spotify_auth_token: String::new(),
+            spotify_auth_token_expires_at: 0,
             spotify_client_id: String::new(),
             spotify_redirect_uri: DEFAULT_SPOTIFY_REDIRECT_URI.to_owned(),
             spotify_access_token: String::new(),

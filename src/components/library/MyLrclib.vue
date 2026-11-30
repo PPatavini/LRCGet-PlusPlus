@@ -6,7 +6,7 @@
     <!--<img src="@/assets/lrclib.png" class="w-20 h-20" />-->
 
     <div class="font-bold text-xs text-neutral-800 dark:text-neutral-400 select-none cursor-default">
-      Search with LRCLIB instance:
+      {{ $t('Search with LRCLIB instance:') }}
       <span
         class="text-neutral-800 dark:text-neutral-300 rounded-full px-2 py-1 bg-neutral-50 dark:bg-neutral-900"
         >{{ lrclibInstance }}</span
@@ -22,7 +22,7 @@
         v-model="keyword"
         type="text"
         class="outline-none grow h-12 px-6 bg-transparent text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
-        placeholder="Type a song title, album, or artist to find lyrics..."
+        :placeholder="$t('Type a song title, album, or artist to find lyrics...')"
         autofocus
         @focus="inputActive = true"
         @blur="inputActive = false"

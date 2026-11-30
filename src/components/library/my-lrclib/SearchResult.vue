@@ -15,13 +15,13 @@
     <div v-else class="mx-auto max-w-screen-sm">
       <div class="flex flex-col mb-8">
         <div class="text-thin text-xl">
-          Searching for <span class="font-bold">{{ keyword }}</span>
+          {{ $t('Searching for') }} <span class="font-bold">{{ keyword }}</span>
         </div>
         <div class="flex items-center gap-2">
           <div
             class="text-sm text-neutral-800 dark:text-neutral-500 group-hover:text-neutral-800 transition"
           >
-            Found {{ tracks.length }} tracks
+            {{ $t('Found {count} tracks', { count: tracks.length }) }}
           </div>
         </div>
       </div>
@@ -45,23 +45,23 @@
                 <span
                   v-if="track.hasWordSync"
                   class="text-indigo-950 px-1 py-0.5 rounded bg-gradient-to-r from-amber-300 via-pink-400 to-violet-400 ring-1 ring-inset ring-white/40"
-                  title="Word-synced lyrics"
-                  >Word Synced</span
+                  :title="$t('Word-synced lyrics')"
+                  >{{ $t('Word Synced') }}</span
                 >
                 <span
                   v-else-if="track.hasSyncedLyrics"
                   class="bg-green-800 text-green-200 px-1 py-0.5 rounded"
-                  >Synced</span
+                  >{{ $t('Synced') }}</span
                 >
                 <span
                   v-else-if="track.hasPlainLyrics"
                   class="bg-gray-800 text-gray-200 px-1 py-0.5 rounded"
-                  >Plain</span
+                  >{{ $t('Plain') }}</span
                 >
                 <span
                   v-else-if="track.instrumental"
                   class="bg-gray-300 text-gray-600 dark:bg-neutral-700 dark:text-neutral-300 px-1 py-0.5 rounded"
-                  >Instrumental</span
+                  >{{ $t('Instrumental') }}</span
                 >
               </div>
             </div>
@@ -96,6 +96,7 @@
 </template>
 
 <script setup>
+import { t } from '@/i18n/index.js'
 import ArrowLeft from '~icons/mdi/arrow-left'
 import Loading from '~icons/mdi/loading'
 import Eye from '~icons/mdi/eye'
@@ -237,7 +238,7 @@ onMounted(async () => {
       q: props.keyword,
     })
   } catch (error) {
-    toast.error('An error occurred while searching for lyrics. Please try again.')
+    toast.error(t('An error occurred while searching for lyrics. Please try again.'))
 
     console.error(error)
   } finally {
@@ -252,7 +253,7 @@ const setShowingTrack = async track => {
     showingTrack.value = refreshedTrack
     openPreviewModal()
   } catch (error) {
-    toast.error('An error occurred while opening the lyrics. Please try again.')
+    toast.error(t('An error occurred while opening the lyrics. Please try again.'))
     console.error(error)
   } finally {
     isOpeningTrack.value = false
@@ -284,7 +285,7 @@ const setEditingTrack = async track => {
       proceedToAssociateTrackModal(track, result)
     }
   } catch (error) {
-    toast.error('An error occurred while opening the lyrics. Please try again.')
+    toast.error(t('An error occurred while opening the lyrics. Please try again.'))
     console.error(error)
   } finally {
     isOpeningTrack.value = false

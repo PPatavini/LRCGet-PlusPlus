@@ -9,7 +9,7 @@
         <AsyncCodemirror
           v-if="shouldLoadCodeMirror"
           v-model="lyricsProxy"
-          placeholder="Plain lyrics is currently empty"
+          :placeholder="$t('Plain lyrics is currently empty')"
           class="codemirror-custom h-full outline-none"
           :autofocus="true"
           :indent-with-tab="true"
@@ -21,7 +21,7 @@
           <div class="animate-spin text-xl text-neutral-800">
             <Loading />
           </div>
-          <div>Loading editor...</div>
+          <div>{{ $t('Loading editor...') }}</div>
         </div>
       </div>
     </div>

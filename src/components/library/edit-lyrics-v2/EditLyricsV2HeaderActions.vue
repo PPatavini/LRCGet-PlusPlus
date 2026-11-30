@@ -9,12 +9,12 @@
           @click="emit('save')"
         >
           <ContentSave class="text-base" />
-          Save
+          {{ $t('Save') }}
         </button>
 
         <template #popper>
           <div class="text-xs font-bold">
-            Save lyrics
+            {{ $t('Save lyrics') }}
             <span class="text-[0.65rem] text-neutral-800 bg-neutral-50 px-1 rounded-full">Ctrl+S</span>
           </div>
         </template>
@@ -30,19 +30,19 @@
 
         <template #popper>
           <div class="dropdown-container">
-            <div class="dropdown-section-label">Publish lyrics into your LRCLIB instance:</div>
+            <div class="dropdown-section-label">{{ $t('Publish lyrics into your LRCLIB instance:') }}</div>
             <div class="px-2 py-2">
               <button
                 v-close-popper
                 class="button button-primary w-full text-sm h-8 rounded"
                 @click="emit('save-and-publish')"
               >
-                Save and Publish
+                {{ $t('Save and Publish') }}
               </button>
             </div>
 
             <div class="dropdown-divider" />
-            <div class="dropdown-section-label">Export to track's directory:</div>
+            <div class="dropdown-section-label">{{ $t('Export to track\'s directory:') }}</div>
 
             <label class="dropdown-item">
               <CheckboxButton
@@ -50,7 +50,7 @@
                 v-model="exportPlainText"
                 name="export-plain-text"
               >
-                <span class="dropdown-label">Plain lyrics (.txt)</span>
+                <span class="dropdown-label">{{ $t('Plain lyrics (.txt)') }}</span>
               </CheckboxButton>
             </label>
             <label class="dropdown-item">
@@ -59,7 +59,7 @@
                 v-model="exportSyncedLrc"
                 name="export-synced-lrc"
               >
-                <span class="dropdown-label">Synced lyrics (.lrc)</span>
+                <span class="dropdown-label">{{ $t('Synced lyrics (.lrc)') }}</span>
               </CheckboxButton>
             </label>
 
@@ -73,7 +73,7 @@
                 name="embed-into-track"
                 :disabled="!tryEmbedLyrics"
               >
-                <span class="dropdown-label">Embed into track</span>
+                <span class="dropdown-label">{{ $t('Embed into track') }}</span>
               </CheckboxButton>
             </label>
 
@@ -88,7 +88,7 @@
                 type="button"
                 @click="handleExportClick"
               >
-                {{ isExporting ? 'Saving and exporting...' : 'Save and export' }}
+                {{ isExporting ? $t('Saving and exporting...') : $t('Save and export') }}
               </button>
             </div>
           </div>
@@ -105,7 +105,7 @@
       </button>
 
       <template #popper>
-        <div class="text-xs font-bold">View YAML debug</div>
+        <div class="text-xs font-bold">{{ $t('View YAML debug') }}</div>
       </template>
     </VTooltip>
   </div>

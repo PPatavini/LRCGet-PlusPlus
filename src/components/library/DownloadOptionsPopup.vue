@@ -20,10 +20,10 @@
           v-if="session.target.type !== 'library'"
           class="px-2 pt-1 pb-2 text-sm font-bold text-neutral-800 dark:text-neutral-300 break-words max-h-24 overflow-y-auto"
         >
-          {{ session.target.type === 'album' ? 'Album' : 'Artist' }} · {{ session.target.name }}
+          {{ session.target.type === 'album' ? $t('Album') : $t('Artist') }} · {{ session.target.name }}
         </div>
         <fieldset :disabled="downloadLoading || submittingDownload">
-          <legend class="dropdown-section-label">Download lyrics for</legend>
+          <legend class="dropdown-section-label">{{ $t('Download lyrics for') }}</legend>
           <div class="flex flex-col gap-2 px-2 py-1 text-sm">
             <RadioButton
               id="popup-download-all"
@@ -31,7 +31,7 @@
               name="popup-download-lyrics-for"
               value="all"
             >
-              <span class="dropdown-label">All tracks (overwrite existing lyrics)</span>
+              <span class="dropdown-label">{{ $t('All tracks (overwrite existing lyrics)') }}</span>
             </RadioButton>
             <RadioButton
               id="popup-download-skip-synced"
@@ -39,7 +39,7 @@
               name="popup-download-lyrics-for"
               value="skipSynced"
             >
-              <span class="dropdown-label">Only tracks without synced lyrics</span>
+              <span class="dropdown-label">{{ $t('Only tracks without synced lyrics') }}</span>
             </RadioButton>
             <RadioButton
               id="popup-download-skip-plain"
@@ -47,20 +47,20 @@
               name="popup-download-lyrics-for"
               value="skipPlain"
             >
-              <span class="dropdown-label">Only tracks without any lyrics</span>
+              <span class="dropdown-label">{{ $t('Only tracks without any lyrics') }}</span>
             </RadioButton>
           </div>
         </fieldset>
         <hr class="my-2 border-neutral-200 dark:border-neutral-700" />
         <fieldset :disabled="downloadLoading || submittingDownload">
-          <legend class="dropdown-section-label">Export options</legend>
+          <legend class="dropdown-section-label">{{ $t('Export options') }}</legend>
           <label class="dropdown-item">
             <CheckboxButton
               id="auto-export"
               v-model="downloadDraft.autoExportEnabled"
               name="auto-export"
             >
-              <span class="dropdown-label">Automatically export lyrics</span>
+              <span class="dropdown-label">{{ $t('Automatically export lyrics') }}</span>
             </CheckboxButton>
           </label>
           <template v-if="downloadDraft.autoExportEnabled">
@@ -70,7 +70,7 @@
                 v-model="downloadDraft.plainText"
                 name="download-txt"
               >
-                <span class="dropdown-label">Plain lyrics (.txt)</span>
+                <span class="dropdown-label">{{ $t('Plain lyrics (.txt)') }}</span>
               </CheckboxButton>
             </label>
             <label class="dropdown-item">
@@ -79,7 +79,7 @@
                 v-model="downloadDraft.syncedLrc"
                 name="download-lrc"
               >
-                <span class="dropdown-label">Synced lyrics (.lrc)</span>
+                <span class="dropdown-label">{{ $t('Synced lyrics (.lrc)') }}</span>
               </CheckboxButton>
             </label>
             <label class="dropdown-item">
@@ -89,7 +89,7 @@
                 name="download-embedded"
                 :disabled="!tryEmbedLyrics"
               >
-                <span class="dropdown-label">Embed into track</span>
+                <span class="dropdown-label">{{ $t('Embed into track') }}</span>
               </CheckboxButton>
             </label>
           </template>
@@ -104,7 +104,7 @@
             :disabled="!canDownload"
             @click="downloadAllLyrics"
           >
-            Download
+            {{ $t('Download') }}
           </button>
         </div>
       </div>

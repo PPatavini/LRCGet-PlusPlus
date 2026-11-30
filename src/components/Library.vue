@@ -36,19 +36,20 @@
       <Loading />
     </div>
     <div v-if="isScanning" class="flex flex-col items-center justify-center text-sm text-neutral-500">
-      <div>Scanning library...</div>
+      <div>{{ $t('Scanning library...') }}</div>
       <div v-if="scanProgress" class="mt-1 font-medium">
-        {{ scanProgress.message }}
+        {{ $tb(scanProgress.message) }}
       </div>
     </div>
 
     <div v-else class="flex flex-col items-center justify-center text-sm text-neutral-500">
-      <div>Loading library...</div>
+      <div>{{ $t('Loading library...') }}</div>
     </div>
   </div>
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -71,6 +72,7 @@ import { useToast } from 'vue-toastification'
 import { useModal } from 'vue-final-modal'
 import { useExporter } from '@/composables/export.js'
 import { useLibraryNavigation } from '@/composables/library-navigation.js'
+import { usePlusPlus } from '@/composables/plusplus.js'
 
 const { request: downloadRequest } = useDownloadOptions()
 
@@ -174,7 +176,7 @@ const handleExportAllLyrics = async formats => {
     const trackIds = await invoke('get_track_ids_with_lyrics')
 
     if (trackIds.length === 0) {
-      toast.info('No tracks with lyrics found to export')
+      toast.info(t('No tracks with lyrics found to export'))
       closeExportViewer()
       return
     }
@@ -182,7 +184,7 @@ const handleExportAllLyrics = async formats => {
     addToExportQueue(trackIds, formats)
   } catch (error) {
     console.error(error)
-    toast.error(`Failed to start export: ${error}`)
+    toast.error(t('Failed to start export: {error}', { error: tBackend(String(error)) }))
     closeExportViewer()
   }
 }
@@ -233,7 +235,7 @@ const scanLibrary = async (isRefresh = false) => {
     await invoke('scan_library', { useHashDetection: false })
   } catch (error) {
     console.error(error)
-    toast.error(`Unknown error happened when scanning the library. Error: ${error}`)
+    toast.error(t('Unknown error happened when scanning the library. Error: {error}', { error: tBackend(String(error)) }))
     isScanning.value = false
     isLoading.value = false
     emit('scanComplete')
@@ -256,14 +258,24 @@ const fullScanLibrary = async () => {
     await invoke('full_scan_library', { useHashDetection: true })
   } catch (error) {
     console.error(error)
-    toast.error(`Unknown error happened when performing full library scan. Error: ${error}`)
+    toast.error(t('Unknown error happened when performing full library scan. Error: {error}', { error: tBackend(String(error)) }))
     isScanning.value = false
     isLoading.value = false
     emit('scanComplete')
   }
 }
 
+// LRCGet++: ask for a fresh Spotify web-player token when it expires during bulk downloads.
+const { openSpotifyTokenPrompt } = usePlusPlus()
+let unlistenSpotifyToken = null
+let lastSpotifyPrompt = 0
+
 onMounted(async () => {
+  unlistenSpotifyToken = await listen('spotify-token-expired', event => {
+    if (Date.now() - lastSpotifyPrompt < 5 * 60 * 1000) return
+    lastSpotifyPrompt = Date.now()
+    openSpotifyTokenPrompt(tBackend(event.payload))
+  })
   const init = await invoke('get_init')
   if (!init || props.shouldScan) {
     // First time initialization or directories changed - run a full scan
@@ -284,6 +296,7 @@ watch(
 )
 
 onUnmounted(async () => {
+  if (unlistenSpotifyToken) unlistenSpotifyToken()
   await cleanupScanListeners()
 })
 </script>

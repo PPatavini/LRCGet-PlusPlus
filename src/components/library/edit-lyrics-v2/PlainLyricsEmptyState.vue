@@ -3,9 +3,9 @@
     <div
       class="w-full max-w-lg rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 shadow-lg"
     >
-      <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-200">No plain lyrics yet</h3>
+      <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-200">{{ $t('No plain lyrics yet') }}</h3>
       <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
-        Import from synced lyrics or add plain lyrics manually.
+        {{ $t('Import from synced lyrics or add plain lyrics manually.') }}
       </p>
 
       <div class="mt-4 flex flex-wrap gap-2">
@@ -15,19 +15,19 @@
           :disabled="!canImportFromSynced"
           @click="emit('import-lines-from-synced')"
         >
-          Import from synced lyrics
+          {{ $t('Import from synced lyrics') }}
         </button>
         <button
           class="button button-normal px-2 py-1 text-xs rounded-full"
           @click="emit('add-line-manually')"
         >
-          Add line manually
+          {{ $t('Add line manually') }}
         </button>
         <button
           class="button button-normal px-2 py-1 text-xs rounded-full"
           @click="emit('mark-as-instrumental')"
         >
-          Mark as instrumental
+          {{ $t('Mark as instrumental') }}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@/i18n/index.js'
 import { computed, markRaw, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -40,7 +41,7 @@ const exportTrack = async (track, formats) => {
         status: 'error',
         title: track.title,
         artistName: track.artist_name,
-        message: result.message || 'Export failed',
+        message: result.message || t('Export failed'),
         // details: result.details,
       })
       errorCount.value++
@@ -49,7 +50,7 @@ const exportTrack = async (track, formats) => {
         status: 'exported',
         title: track.title,
         artistName: track.artist_name,
-        message: result.message || `Exported to ${result.exported} format(s)`,
+        message: result.message || t('Exported to {count} format(s)', { count: result.exported }),
         // details: result.details,
       })
       exportedCount.value++
@@ -58,7 +59,7 @@ const exportTrack = async (track, formats) => {
         status: 'skipped',
         title: track.title,
         artistName: track.artist_name,
-        message: result.message || 'Skipped: no lyrics available for selected formats',
+        message: result.message || t('Skipped: no lyrics available for selected formats'),
         // details: result.details,
       })
       skippedCount.value++
@@ -67,7 +68,7 @@ const exportTrack = async (track, formats) => {
         status: 'skipped',
         title: track.title,
         artistName: track.artist_name,
-        message: result.message || 'Nothing to export',
+        message: result.message || t('Nothing to export'),
         // details: result.details,
       })
       skippedCount.value++

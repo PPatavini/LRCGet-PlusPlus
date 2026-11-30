@@ -16,7 +16,7 @@
         }"
         @click.prevent="$emit('changeActiveTab', 'tracks')"
       >
-        Tracks
+        {{ $t('Tracks') }}
       </button>
       <button
         class="tab"
@@ -26,7 +26,7 @@
         }"
         @click.prevent="$emit('changeActiveTab', 'albums')"
       >
-        Albums
+        {{ $t('Albums') }}
       </button>
       <button
         class="tab"
@@ -36,7 +36,7 @@
         }"
         @click.prevent="$emit('changeActiveTab', 'artists')"
       >
-        Artists
+        {{ $t('Artists') }}
       </button>
 
       <!-- Create a separator -->
@@ -65,7 +65,7 @@
           <Loading />
         </div>
         <div class="flex gap-1">
-          <div>Preparing</div>
+          <div>{{ $t('Preparing') }}</div>
         </div>
       </button>
 
@@ -78,7 +78,7 @@
           <Loading />
         </div>
         <div class="flex gap-1">
-          <div>Downloading</div>
+          <div>{{ $t('Downloading') }}</div>
           <div>{{ downloadedCount }}/{{ downloadTotalCount }}</div>
         </div>
       </button>
@@ -91,7 +91,7 @@
         <div class="text-sm">
           <Check />
         </div>
-        <span> Downloaded {{ downloadedCount }}/{{ downloadTotalCount }} </span>
+        <span> {{ $t('Downloaded {done}/{total}', { done: downloadedCount, total: downloadTotalCount }) }} </span>
       </button>
 
       <button
@@ -100,7 +100,7 @@
         @click.stop.prevent="openDownloadOptions"
       >
         <DownloadMultiple />
-        <span>Download all lyrics</span>
+        <span>{{ $t('Download all lyrics') }}</span>
       </button>
 
       <button
@@ -111,7 +111,7 @@
         <div class="animate-spin text-sm">
           <Loading />
         </div>
-        <span>Exporting</span>
+        <span>{{ $t('Exporting') }}</span>
       </button>
 
       <button
@@ -122,7 +122,7 @@
         <div class="text-sm">
           <Check />
         </div>
-        <span>Exported</span>
+        <span>{{ $t('Exported') }}</span>
       </button>
 
       <VDropdown
@@ -135,17 +135,17 @@
       >
         <button
           class="button button-normal h-full min-w-[6rem] px-2 text-xs rounded-full"
-          title="Export all lyrics"
+          :title="$t('Export all lyrics')"
         >
           <Export />
-          <span>Export</span>
+          <span>{{ $t('Export') }}</span>
         </button>
         <template #popper>
           <div
             class="dropdown-container export-options min-w-[17rem]"
             @keydown.esc="exportDropdown?.hide()"
           >
-            <div class="dropdown-section-label">Export all lyrics to tracks' directory:</div>
+            <div class="dropdown-section-label">{{ $t('Export all lyrics to tracks\' directory:') }}</div>
 
             <fieldset :disabled="exportLoading || submittingExport">
               <label class="dropdown-item">
@@ -154,7 +154,7 @@
                   v-model="exportDraft.plainText"
                   name="export-plain-text"
                 >
-                  <span class="dropdown-label">Plain lyrics (.txt)</span>
+                  <span class="dropdown-label">{{ $t('Plain lyrics (.txt)') }}</span>
                 </CheckboxButton>
               </label>
               <label class="dropdown-item">
@@ -163,7 +163,7 @@
                   v-model="exportDraft.syncedLrc"
                   name="export-synced-lrc"
                 >
-                  <span class="dropdown-label">Synced lyrics (.lrc)</span>
+                  <span class="dropdown-label">{{ $t('Synced lyrics (.lrc)') }}</span>
                 </CheckboxButton>
               </label>
 
@@ -174,7 +174,7 @@
                   name="embed-into-track"
                   :disabled="!tryEmbedLyrics"
                 >
-                  <span class="dropdown-label">Embed into track</span>
+                  <span class="dropdown-label">{{ $t('Embed into track') }}</span>
                 </CheckboxButton>
               </label>
             </fieldset>
@@ -189,7 +189,7 @@
                 type="button"
                 @click="handleExportClick"
               >
-                Export
+                {{ $t('Export') }}
               </button>
             </div>
           </div>
@@ -205,28 +205,28 @@
             <button v-close-popper class="dropdown-item" @click="$emit('refreshLibrary')">
               <Refresh class="text-neutral-800 dark:text-neutral-300" />
               <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold"
-                >Refresh library</span
+                >{{ $t('Refresh library') }}</span
               >
             </button>
             <button v-close-popper class="dropdown-item" @click="$emit('manageDirectories')">
               <FolderMultiple class="text-neutral-800 dark:text-neutral-300" />
               <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold"
-                >Manage directories</span
+                >{{ $t('Manage directories') }}</span
               >
             </button>
             <button v-close-popper class="dropdown-item" @click="$emit('showConfig')">
               <Cog class="text-neutral-800 dark:text-neutral-300" />
-              <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold">Settings</span>
+              <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold">{{ $t('Settings') }}</span>
             </button>
             <button v-close-popper class="dropdown-item" @click="openPlusSettings">
               <TuneVariant class="text-neutral-800 dark:text-neutral-300" />
               <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold"
-                >Providers &amp; AI sync</span
+                >{{ $t('Providers & AI sync') }}</span
               >
             </button>
             <button v-close-popper class="dropdown-item" @click="$emit('showAbout')">
               <Information class="text-neutral-800 dark:text-neutral-300" />
-              <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold">About</span>
+              <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold">{{ $t('About') }}</span>
             </button>
           </div>
         </template>

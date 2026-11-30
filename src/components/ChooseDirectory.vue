@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col w-full h-full justify-center items-center">
     <div class="px-4 py-2 flex flex-col gap-4 flex-none">
-      <div class="text-thin text-xl text-neutral-900 dark:text-neutral-200">Select directories</div>
+      <div class="text-thin text-xl text-neutral-900 dark:text-neutral-200">{{ $t('Select directories') }}</div>
     </div>
 
     <div class="grow flex flex-col items-center justify-center gap-8 w-full max-w-screen-sm">
@@ -27,12 +27,12 @@
           @click.prevent="chooseDirectory"
         >
           <Plus />
-          <div>Add new directory</div>
+          <div>{{ $t('Add new directory') }}</div>
         </button>
       </div>
 
       <button class="button button-primary w-full p-4 rounded-lg" @click.prevent="progressStep">
-        Continue
+        {{ $t('Continue') }}
       </button>
     </div>
   </div>

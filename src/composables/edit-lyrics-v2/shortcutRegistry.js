@@ -1,3 +1,4 @@
+import { t } from '@/i18n/index.js'
 const SHORTCUT_OVERRIDES_STORAGE_KEY = 'lrcget.edit-lyrics-v2.shortcut-overrides'
 
 const normalizeKey = key => (typeof key === 'string' && key.length === 1 ? key.toLowerCase() : key)
@@ -435,7 +436,7 @@ export const findShortcutById = (bindings, shortcutId) => {
 }
 
 export const withShortcutTitle = (title, bindings, shortcutId) => {
-  const baseTitle = typeof title === 'string' ? title : ''
+  const baseTitle = typeof title === 'string' ? t(title) : ''
   const binding = findShortcutById(bindings, shortcutId)
   const shortcutLabel = formatShortcutKeys(binding?.keys)
 

@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="Search lyrics — all providers"
+    :title="$t('Search lyrics — all providers')"
     content-class="w-full h-[85vh] max-w-screen-md"
     background="non-interactive"
     :lock-scroll="true"
@@ -9,30 +9,30 @@
     <div class="h-full overflow-hidden flex flex-col gap-4">
       <form class="flex-none grid grid-cols-6 gap-2" @submit.prevent="doSearch">
         <div class="col-span-2">
-          <label class="group-label mb-1">Provider</label>
+          <label class="group-label mb-1">{{ $t('Provider') }}</label>
           <select v-model="provider" class="select w-full h-8" :disabled="loading">
             <option v-for="p in providers" :key="p.id" :value="p.id">
-              {{ p.name }}{{ p.configured ? '' : ' (no credentials)' }}
+              {{ $t(p.name) }}{{ p.configured ? '' : ' ' + $t('(no credentials)') }}
             </option>
           </select>
         </div>
         <div class="col-span-4">
-          <label class="group-label mb-1">Title</label>
+          <label class="group-label mb-1">{{ $t('Title') }}</label>
           <input v-model="title" type="text" class="input w-full py-1.5 px-2" :disabled="loading" />
         </div>
         <div class="col-span-3">
-          <label class="group-label mb-1">Artist</label>
+          <label class="group-label mb-1">{{ $t('Artist') }}</label>
           <input v-model="artist" type="text" class="input w-full py-1.5 px-2" :disabled="loading" />
         </div>
         <div class="col-span-3">
-          <label class="group-label mb-1">Album (exact edition helps, e.g. "… (Bonus Tracks)")</label>
+          <label class="group-label mb-1">{{ $t('Album (exact edition helps, e.g. "… (Bonus Tracks)")') }}</label>
           <input v-model="album" type="text" class="input w-full py-1.5 px-2" :disabled="loading" />
         </div>
         <div class="col-span-6 flex items-center justify-between">
           <span class="text-xs text-neutral-500 dark:text-neutral-400">
-            Local duration: <b>{{ formatDuration(track?.duration) }}</b>
+            {{ $t('Local duration:') }} <b>{{ formatDuration(track?.duration) }}</b>
             <span v-if="selectedProvider && !selectedProvider.configured" class="ml-2 text-amber-600 dark:text-amber-400">
-              {{ selectedProvider.name }} lyrics need: {{ selectedProvider.credentialHint }}
+              {{ $t('{provider} lyrics need: {hint}', { provider: selectedProvider.name, hint: $t(selectedProvider.credentialHint) }) }}
             </span>
           </span>
           <button
@@ -40,7 +40,7 @@
             :class="loading ? 'button-disabled' : 'button-primary'"
             :disabled="loading"
           >
-            {{ loading ? 'Searching…' : 'Search' }}
+            {{ loading ? $t('Searching…') : $t('Search') }}
           </button>
         </div>
       </form>
@@ -50,7 +50,7 @@
       <div class="grow overflow-hidden grid gap-3" :class="preview ? 'grid-cols-2' : 'grid-cols-1'">
         <div class="overflow-y-auto pr-1">
           <div v-if="!loading && searched && results.length === 0" class="text-sm text-neutral-500 p-4 text-center">
-            No results.
+            {{ $t('No results.') }}
           </div>
           <div
             v-for="r in results"
@@ -71,19 +71,19 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1 mt-1">
-              <MatchBadge :value="r.durationMatch" label="duration" title="Duration match with the local file" />
-              <MatchBadge :value="r.titleMatch" label="title" />
-              <MatchBadge v-if="r.albumMatch !== null && r.albumMatch !== undefined" :value="r.albumMatch" label="album" />
-              <span v-if="r.candidate.instrumental" class="text-gray-200 font-bold text-[0.67rem] bg-gray-500 rounded px-1 py-0.5">Instrumental</span>
-              <span v-else-if="r.candidate.hasSynced" class="text-green-200 font-bold text-[0.67rem] bg-green-800 rounded px-1 py-0.5">Synced</span>
-              <span v-else-if="r.candidate.hasPlain" class="text-gray-200 font-bold text-[0.67rem] bg-gray-800 rounded px-1 py-0.5">Plain</span>
+              <MatchBadge :value="r.durationMatch" :label="$t('duration')" :title="$t('Duration match with the local file')" />
+              <MatchBadge :value="r.titleMatch" :label="$t('title')" />
+              <MatchBadge v-if="r.albumMatch !== null && r.albumMatch !== undefined" :value="r.albumMatch" :label="$t('album')" />
+              <span v-if="r.candidate.instrumental" class="text-gray-200 font-bold text-[0.67rem] bg-gray-500 rounded px-1 py-0.5">{{ $t('Instrumental') }}</span>
+              <span v-else-if="r.candidate.hasSynced" class="text-green-200 font-bold text-[0.67rem] bg-green-800 rounded px-1 py-0.5">{{ $t('Synced') }}</span>
+              <span v-else-if="r.candidate.hasPlain" class="text-gray-200 font-bold text-[0.67rem] bg-gray-800 rounded px-1 py-0.5">{{ $t('Plain') }}</span>
               <div class="grow" />
               <button
                 class="button button-primary rounded-full text-[0.7rem] px-3 py-0.5"
                 :disabled="applying"
                 @click.stop="doApply(r)"
               >
-                Apply
+                {{ $t('Apply') }}
               </button>
             </div>
           </div>
@@ -91,12 +91,12 @@
 
         <div v-if="preview" class="overflow-hidden flex flex-col gap-2">
           <div class="flex-none flex items-center gap-2 text-xs">
-            <span v-if="previewLoading" class="text-neutral-500">Loading preview…</span>
+            <span v-if="previewLoading" class="text-neutral-500">{{ $t('Loading preview…') }}</span>
             <template v-else>
-              <span v-if="preview.synced" class="text-green-200 font-bold bg-green-800 rounded px-1 py-0.5">Synced</span>
-              <span v-else-if="preview.plain" class="text-gray-200 font-bold bg-gray-800 rounded px-1 py-0.5">Plain only</span>
-              <span v-else-if="preview.instrumental" class="text-gray-200 font-bold bg-gray-500 rounded px-1 py-0.5">Instrumental</span>
-              <span v-else class="text-red-500">No lyrics returned</span>
+              <span v-if="preview.synced" class="text-green-200 font-bold bg-green-800 rounded px-1 py-0.5">{{ $t('Synced') }}</span>
+              <span v-else-if="preview.plain" class="text-gray-200 font-bold bg-gray-800 rounded px-1 py-0.5">{{ $t('Plain only') }}</span>
+              <span v-else-if="preview.instrumental" class="text-gray-200 font-bold bg-gray-500 rounded px-1 py-0.5">{{ $t('Instrumental') }}</span>
+              <span v-else class="text-red-500">{{ $t('No lyrics returned') }}</span>
             </template>
           </div>
           <pre class="grow overflow-auto text-xs whitespace-pre-wrap p-2 rounded bg-neutral-100 dark:bg-neutral-900 text-neutral-800 dark:text-neutral-300">{{ preview.synced || preview.plain || '' }}</pre>
@@ -105,7 +105,7 @@
 
       <div class="flex-none flex items-center justify-between">
         <CheckboxButton id="pp-export-sidecar" v-model="exportSidecar" name="pp-export-sidecar">
-          Also write the .lrc/.txt file next to the audio file (same file name)
+          {{ $t('Also write the .lrc/.txt file next to the audio file (same file name)') }}
         </CheckboxButton>
       </div>
     </div>
@@ -113,17 +113,19 @@
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { ref, computed, onMounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { useToast } from 'vue-toastification'
 import BaseModal from '@/components/common/BaseModal.vue'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
 import MatchBadge from './MatchBadge.vue'
-import { loadProviders, getLastProvider, setLastProvider, formatDuration } from '@/composables/plusplus.js'
+import { loadProviders, getLastProvider, setLastProvider, formatDuration, usePlusPlus } from '@/composables/plusplus.js'
 
 const props = defineProps({ track: { type: Object, default: null } })
 const emit = defineEmits(['close'])
 const toast = useToast()
+const { handleProviderError } = usePlusPlus()
 
 const providers = ref([])
 const provider = ref(getLastProvider())
@@ -158,7 +160,7 @@ const doSearch = async () => {
     })
   } catch (e) {
     results.value = []
-    error.value = String(e)
+    error.value = handleProviderError(e)
   } finally {
     loading.value = false
     searched.value = true
@@ -180,7 +182,7 @@ const doPreview = async r => {
   } catch (e) {
     if (seq === previewSeq) {
       preview.value = null
-      error.value = String(e)
+      error.value = handleProviderError(e)
     }
   } finally {
     if (seq === previewSeq) previewLoading.value = false
@@ -197,13 +199,13 @@ const doApply = async r => {
       candidateId: r.candidate.id,
       exportSidecar: exportSidecar.value,
     })
-    toast.success(res.message)
+    toast.success(tBackend(res.message))
     if (!res.hasSynced && res.hasPlain) {
-      toast.info('Only plain lyrics: right-click the track → "AI sync (Whisper)" to synchronize them.')
+      toast.info(t('Only plain lyrics: right-click the track → "AI sync (Whisper)" to synchronize them.'))
     }
     emit('close')
   } catch (e) {
-    toast.error(String(e))
+    toast.error(handleProviderError(e))
   } finally {
     applying.value = false
   }
@@ -214,7 +216,7 @@ onMounted(async () => {
     providers.value = await loadProviders(true)
     if (!providers.value.some(p => p.id === provider.value)) provider.value = 'lrclib'
   } catch (e) {
-    error.value = String(e)
+    error.value = handleProviderError(e)
   }
   if (title.value) doSearch()
 })

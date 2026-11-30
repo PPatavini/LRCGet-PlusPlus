@@ -1,11 +1,11 @@
 <template>
   <BaseModal
-    title="Existing Lyrics Found"
+    :title="$t('Existing Lyrics Found')"
     content-class="w-full max-w-md"
     :close-button="true"
     @close="emit('close')"
   >
-    <div>Lyrics for this track were previously downloaded.</div>
+    <div>{{ $t('Lyrics for this track were previously downloaded.') }}</div>
 
     <template #footer>
       <div class="w-full flex justify-end gap-2">
@@ -20,14 +20,14 @@
         >
           <Loading v-if="isLoading" class="animate-spin mr-1" />
           <Refresh v-else class="mr-1" />
-          Redownload
+          {{ $t('Redownload') }}
         </button>
         <button
           class="button button-primary px-4 h-8 rounded-full text-sm"
           @click="continueEditing"
         >
           <Pencil class="mr-1" />
-          Continue Editing
+          {{ $t('Continue Editing') }}
         </button>
       </div>
     </template>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup>
+import { t } from '@/i18n/index.js'
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { useToast } from 'vue-toastification'
@@ -67,7 +68,7 @@ const redownload = async () => {
     emit('close')
   } catch (error) {
     console.error('Error refreshing lyrics:', error)
-    toast.error('Failed to redownload lyrics from LRCLIB')
+    toast.error(t('Failed to redownload lyrics from LRCLIB'))
   } finally {
     isLoading.value = false
   }

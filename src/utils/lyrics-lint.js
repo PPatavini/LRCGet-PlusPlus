@@ -1,3 +1,4 @@
+import { t } from '@/i18n/index.js'
 import { parseLine } from 'lrc-kit'
 import { detectStandard } from './lyrics.js'
 
@@ -14,7 +15,7 @@ export const executeLint = source => {
         problems.push({
           line: index + 1,
           severity: 'error',
-          message: 'Line is not synchronized or invalid tag syntax',
+          message: t('Line is not synchronized or invalid tag syntax'),
         })
       }
 
@@ -26,7 +27,7 @@ export const executeLint = source => {
         problems.push({
           line: index + 1,
           severity: 'error',
-          message: 'Line should not end with a punctuation such as comma and dot',
+          message: t('Line should not end with a punctuation such as comma and dot'),
         })
       }
 
@@ -44,7 +45,7 @@ export const executeLint = source => {
         problems.push({
           line: index + 1,
           severity: 'error',
-          message: 'Unnecessary empty line',
+          message: t('Unnecessary empty line'),
         })
       }
     }
@@ -57,7 +58,7 @@ export const executeLint = source => {
       problems.push({
         line: lastNonEmptyLine.lineIndex + 1,
         severity: 'error',
-        message: 'Expect a synchronized empty line to mark the end of lyrics',
+        message: t('Expect a synchronized empty line to mark the end of lyrics'),
       })
     }
   }

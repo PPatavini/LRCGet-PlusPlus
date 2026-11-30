@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="Search Lyrics"
+    :title="$t('Search Lyrics')"
     content-class="w-full h-[80vh] max-w-screen-sm"
     background="non-interactive"
     :lock-scroll="true"
@@ -10,37 +10,37 @@
       <form class="flex flex-col flex-none gap-4" @submit.prevent="doSearchLyrics">
         <div class="grid grid-cols-2 gap-2">
           <div class="col-span-2">
-            <label for="title" class="group-label mb-1">Title</label>
+            <label for="title" class="group-label mb-1">{{ $t('Title') }}</label>
             <input
               id="title"
               v-model="title"
               type="text"
               class="input w-full py-1.5 px-2"
-              placeholder="Title"
+              :placeholder="$t('Title')"
               :disabled="loading"
             />
           </div>
 
           <div>
-            <label for="albumName" class="group-label mb-1">Album</label>
+            <label for="albumName" class="group-label mb-1">{{ $t('Album') }}</label>
             <input
               id="artistName"
               v-model="albumName"
               type="text"
               class="input w-full py-1.5 px-2"
-              placeholder="Album"
+              :placeholder="$t('Album')"
               :disabled="loading"
             />
           </div>
 
           <div>
-            <label for="artistName" class="group-label mb-1">Artist</label>
+            <label for="artistName" class="group-label mb-1">{{ $t('Artist') }}</label>
             <input
               id="artistName"
               v-model="artistName"
               type="text"
               class="input w-full py-1.5 p-2"
-              placeholder="Artist"
+              :placeholder="$t('Artist')"
               :disabled="loading"
             />
           </div>
@@ -52,7 +52,7 @@
             :class="{ 'button-disabled': loading, 'button-primary': !loading }"
             :disabled="loading"
           >
-            Search
+            {{ $t('Search') }}
           </button>
         </div>
       </form>
@@ -77,23 +77,23 @@
                   <span
                     v-if="result.hasWordSync"
                     class="text-indigo-950 font-bold text-[0.65rem] px-1 py-0.5 rounded bg-gradient-to-r from-amber-300 via-pink-400 to-violet-400 ring-1 ring-inset ring-white/40"
-                    title="Word-synced lyrics"
-                    >Word Synced</span
+                    :title="$t('Word-synced lyrics')"
+                    >{{ $t('Word Synced') }}</span
                   >
                   <span
                     v-else-if="result.hasSyncedLyrics"
                     class="text-white font-bold text-[0.65rem] bg-hoa-1100 rounded px-1 py-0.5"
-                    >Synced</span
+                    >{{ $t('Synced') }}</span
                   >
                   <span
                     v-else-if="result.hasPlainLyrics"
                     class="text-neutral-800 dark:text-neutral-300 font-bold text-[0.65rem] bg-neutral-200 dark:bg-neutral-700 rounded px-1 py-0.5"
-                    >Plain</span
+                    >{{ $t('Plain') }}</span
                   >
                   <span
                     v-else-if="result.instrumental"
                     class="text-neutral-900 dark:text-neutral-200 font-bold text-[0.65rem] bg-neutral-300 dark:bg-neutral-600 rounded px-1 py-0.5"
-                    >Instrumental</span
+                    >{{ $t('Instrumental') }}</span
                   >
                   <template v-if="result.duration != null">
                     <span
@@ -129,7 +129,7 @@
               <div class="flex gap-2 items-center">
                 <button
                   class="button-tiny"
-                  title="Preview this lyrics"
+                  :title="$t('Preview this lyrics')"
                   :disabled="openingLyricsId !== null"
                   @click="preview(result)"
                 >
@@ -138,7 +138,7 @@
                 </button>
                 <button
                   class="button-tiny"
-                  title="Apply this lyrics"
+                  :title="$t('Apply this lyrics')"
                   :disabled="openingLyricsId !== null"
                   @click="apply(result)"
                 >
@@ -149,7 +149,7 @@
           </div>
 
           <div v-else class="flex justify-center items-center h-full text-sm text-neutral-400">
-            There is no lyrics record that matches your search
+            {{ $t('There is no lyrics record that matches your search') }}
           </div>
         </div>
       </div>
@@ -158,6 +158,7 @@
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { invoke } from '@tauri-apps/api/core'
 import { computed, ref, onMounted } from 'vue'
 import Loading from '~icons/mdi/loading'
@@ -215,7 +216,7 @@ const doSearchLyrics = async () => {
     })
   } catch (error) {
     console.error(error)
-    toast.error(error)
+    toast.error(tBackend(error))
   } finally {
     loading.value = false
   }
@@ -244,7 +245,7 @@ const preview = async result => {
     openPreviewModal()
   } catch (error) {
     console.error(error)
-    toast.error('An error occurred while opening the lyrics. Please try again.')
+    toast.error(t('An error occurred while opening the lyrics. Please try again.'))
   } finally {
     openingLyricsId.value = null
   }
@@ -256,10 +257,10 @@ const apply = async result => {
       trackId: props.searchingTrack.id,
       lrclibId: result.id,
     })
-    toast.success(message)
+    toast.success(tBackend(message))
   } catch (error) {
     console.error(error)
-    toast.error(error)
+    toast.error(tBackend(error))
   }
 }
 

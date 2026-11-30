@@ -43,6 +43,9 @@ fn persist(app: &AppHandle, ctx: &ProviderContext) {
         current.spotify_access_token = refreshed.spotify_access_token.clone();
         current.spotify_refresh_token = refreshed.spotify_refresh_token.clone();
         current.spotify_expires_at = refreshed.spotify_expires_at;
+        if refreshed.spotify_auth_token_expires_at == 0 && refreshed.spotify_auth_token == current.spotify_auth_token {
+            current.spotify_auth_token_expires_at = 0;
+        }
         settings_store::set_settings(&current, db)
     });
     if let Err(e) = result {
@@ -370,6 +373,23 @@ pub async fn spotify_login(client_id: String, redirect_uri: String, app_handle: 
     load_settings(&app_handle)
 }
 
+/// Store a Spotify web-player Bearer token (valid ~1 hour from now).
+#[tauri::command]
+pub async fn set_spotify_auth_token(token: String, app_handle: AppHandle) -> Result<PlusSettings, String> {
+    let token = token.trim().trim_start_matches("Bearer ").trim().to_owned();
+    if token.len() < 50 || token.contains(char::is_whitespace) {
+        return Err("This doesn't look like a Spotify token: copy the value after \"Bearer \" (it starts with BQ...)".into());
+    }
+    let mut settings = load_settings(&app_handle)?;
+    settings.spotify_auth_token = token;
+    settings.spotify_auth_token_expires_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64 + 3600)
+        .unwrap_or(0);
+    app_handle.db(|db| settings_store::set_settings(&settings, db)).map_err(err)?;
+    Ok(settings)
+}
+
 #[tauri::command]
 pub async fn spotify_logout(app_handle: AppHandle) -> Result<PlusSettings, String> {
     let mut settings = load_settings(&app_handle)?;
@@ -549,7 +569,13 @@ pub async fn bulk_fallback(
                 }
             }
             Ok(None) => {}
-            Err(e) => eprintln!("[fallback] {} failed for {}: {e}", provider.name(), track.title),
+            Err(e) => {
+                let text = e.to_string();
+                if text.contains(providers::spotify::TOKEN_EXPIRED_MARKER) {
+                    let _ = app.emit("spotify-token-expired", text.clone());
+                }
+                eprintln!("[fallback] {} failed for {}: {text}", provider.name(), track.title)
+            }
         }
     }
 

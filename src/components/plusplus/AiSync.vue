@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="AI sync with Whisper"
+    :title="$t('AI sync with Whisper')"
     content-class="w-full h-[85vh] max-w-screen-md"
     background="non-interactive"
     :lock-scroll="true"
@@ -12,30 +12,30 @@
       </div>
 
       <div v-if="model && !model.downloaded" class="flex-none p-3 rounded bg-amber-100 dark:bg-amber-900/40 text-sm text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2">
-        <span>Model <b>{{ model.id }}</b> ({{ model.sizeMb }} MB) is not downloaded yet.</span>
+        <span>{{ $t('Model {id} ({size} MB) is not downloaded yet.', { id: model.id, size: model.sizeMb }) }}</span>
         <button class="button button-primary rounded-full text-xs px-4 py-1" :disabled="downloading" @click="downloadModel">
-          {{ downloading ? `Downloading ${downloadPercent}%` : 'Download now' }}
+          {{ downloading ? $t('Downloading {percent}%', { percent: downloadPercent }) : $t('Download now') }}
         </button>
       </div>
 
       <div class="grow overflow-hidden grid grid-cols-2 gap-3">
         <div class="flex flex-col overflow-hidden">
           <label class="group-label mb-1">
-            Plain lyrics <span v-if="plainSource" class="font-normal normal-case">(from {{ plainSource }})</span>
+            {{ $t('Plain lyrics') }} <span v-if="plainSource" class="font-normal normal-case">({{ $t('from {source}', { source: plainSource }) }})</span>
           </label>
           <textarea
             v-model="plain"
             class="textarea grow text-xs p-2 resize-none"
-            :placeholder="loadingPlain ? 'Looking for plain lyrics (library, LRCLIB, providers, Genius)…' : 'No plain lyrics found. Paste them here, one line per lyric line: Whisper only syncs existing lyrics.'"
+            :placeholder="loadingPlain ? $t('Looking for plain lyrics (library, LRCLIB, providers, Genius)…') : $t('No plain lyrics found. Paste them here, one line per lyric line: Whisper only syncs existing lyrics.')"
             :disabled="running"
           />
         </div>
         <div class="flex flex-col overflow-hidden">
           <label class="group-label mb-1 flex items-center gap-2">
-            Synced result
-            <MatchBadge v-if="result" :value="result.matchedPercent" label="words matched" title="Share of lyric words Whisper recognized" />
+            {{ $t('Synced result') }}
+            <MatchBadge v-if="result" :value="result.matchedPercent" :label="$t('words matched')" :title="$t('Share of lyric words Whisper recognized')" />
           </label>
-          <textarea v-model="lrc" class="textarea grow text-xs p-2 resize-none font-mono" :disabled="running" placeholder="The synced LRC appears here — you can edit it before saving." />
+          <textarea v-model="lrc" class="textarea grow text-xs p-2 resize-none font-mono" :disabled="running" :placeholder="$t('The synced LRC appears here — you can edit it before saving.')" />
         </div>
       </div>
 
@@ -46,13 +46,13 @@
         </div>
       </div>
       <div v-if="result && result.matchedPercent < 40" class="flex-none text-xs text-amber-700 dark:text-amber-400">
-        Low recognition ({{ Math.round(result.matchedPercent) }}%): {{ result.interpolatedLines }}/{{ result.totalLines }} lines were interpolated. Check the timings in the editor, or try a larger model.
+        {{ $t('Low recognition ({percent}%): {interpolated}/{total} lines were interpolated. Check the timings in the editor, or try a larger model.', { percent: Math.round(result.matchedPercent), interpolated: result.interpolatedLines, total: result.totalLines }) }}
       </div>
       <div v-if="error" class="flex-none text-sm text-red-600 dark:text-red-400 break-words">{{ error }}</div>
 
       <div class="flex-none flex items-center justify-between gap-2">
         <CheckboxButton id="pp-ai-export" v-model="exportSidecar" name="pp-ai-export">
-          Write the .lrc next to the audio file
+          {{ $t('Write the .lrc next to the audio file') }}
         </CheckboxButton>
         <div class="flex gap-2">
           <button
@@ -61,7 +61,7 @@
             :disabled="!canRun"
             @click="run"
           >
-            {{ running ? 'Syncing…' : result ? 'Run again' : 'Synchronize' }}
+            {{ running ? $t('Syncing…') : result ? $t('Run again') : $t('Synchronize') }}
           </button>
           <button
             class="button rounded-full text-xs px-5 py-2"
@@ -69,7 +69,7 @@
             :disabled="!lrc || running"
             @click="save"
           >
-            Save
+            {{ $t('Save') }}
           </button>
         </div>
       </div>
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { t } from '@/i18n/index.js'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -109,11 +110,11 @@ const unlisteners = []
 const stageLabel = computed(
   () =>
     ({
-      decoding: 'Decoding audio…',
-      transcribing: 'Listening to the vocals (Whisper)…',
-      aligning: 'Aligning lyrics…',
-      done: 'Done',
-    })[stage.value] || 'Working…'
+      decoding: t('Decoding audio…'),
+      transcribing: t('Listening to the vocals (Whisper)…'),
+      aligning: t('Aligning lyrics…'),
+      done: t('Done'),
+    })[stage.value] || t('Working…')
 )
 const canRun = computed(() => !running.value && plain.value.trim() && model.value?.downloaded)
 
@@ -156,7 +157,7 @@ const save = async () => {
       synced: lrc.value,
       exportSidecar: exportSidecar.value,
     })
-    toast.success('AI-synced lyrics saved')
+    toast.success(t('AI-synced lyrics saved'))
     emit('close')
   } catch (e) {
     error.value = String(e)

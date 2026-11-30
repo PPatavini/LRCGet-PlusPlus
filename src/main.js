@@ -11,6 +11,7 @@ import './style.css'
 
 import { VueFinalModal } from 'vue-final-modal'
 import BaseModal from '@/components/common/BaseModal.vue'
+import i18n from '@/i18n/index.js'
 
 const vfm = createVfm()
 
@@ -18,6 +19,7 @@ const app = createApp(App)
   .component('VueFinalModal', VueFinalModal)
   .component('BaseModal', BaseModal)
 
+app.use(i18n)
 app.use(Toast, {
   position: POSITION.BOTTOM_RIGHT,
   timeout: 5000,

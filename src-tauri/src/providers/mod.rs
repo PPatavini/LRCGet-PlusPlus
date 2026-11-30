@@ -97,9 +97,12 @@ pub fn provider_infos(settings: &PlusSettings) -> Vec<ProviderInfo> {
                         && !musixmatch::is_guest_token(&settings.musixmatch_token),
                 ),
                 ProviderId::Deezer => ("ARL cookie", !settings.deezer_arl.trim().is_empty()),
-                ProviderId::Spotify => ("sp_dc cookie", !settings.spotify_sp_dc.trim().is_empty()),
+                ProviderId::Spotify => (
+                    "web player token, valid about 1 hour",
+                    !settings.spotify_auth_token.trim().is_empty(),
+                ),
                 ProviderId::Apple => (
-                    "media-user-token cookie (active subscription)",
+                    "media-user-token cookie, active subscription",
                     !settings.apple_media_user_token.trim().is_empty(),
                 ),
                 ProviderId::Tidal => ("Device login", !settings.tidal_refresh_token.trim().is_empty()),

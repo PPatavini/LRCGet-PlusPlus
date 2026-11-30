@@ -1,28 +1,36 @@
 <template>
   <BaseModal
-    title="LRCGet++ settings"
+    :title="$t('LRCGet++ settings')"
     content-class="w-full h-[85vh] max-w-screen-md"
     body-class="flex flex-col h-full overflow-hidden"
     @close="emit('close')"
   >
     <div v-if="settings" class="h-full flex flex-col gap-4 overflow-hidden">
       <div class="flex-none flex gap-4 text-sm">
-        <button class="tab" :class="tab === 'providers' ? 'active-tab' : 'inactive-tab'" @click="tab = 'providers'">Providers</button>
-        <button class="tab" :class="tab === 'ai' ? 'active-tab' : 'inactive-tab'" @click="tab = 'ai'">AI sync (Whisper)</button>
+        <button class="tab" :class="tab === 'providers' ? 'active-tab' : 'inactive-tab'" @click="tab = 'providers'">{{ $t('Providers') }}</button>
+        <button class="tab" :class="tab === 'ai' ? 'active-tab' : 'inactive-tab'" @click="tab = 'ai'">{{ $t('AI sync (Whisper)') }}</button>
+      </div>
+
+      <div class="flex-none flex items-center gap-2 text-sm">
+        <label class="child-label">{{ $t('Language') }}</label>
+        <select :value="localePreference" class="select h-8 w-64" @change="setLocalePreference($event.target.value)">
+          <option v-for="l in SUPPORTED_LOCALES" :key="l.id" :value="l.id">
+            {{ l.id === 'auto' ? $t('Automatic (system)') : l.name }}
+          </option>
+        </select>
       </div>
 
       <!-- Providers -->
       <div v-if="tab === 'providers'" class="grow overflow-y-auto pr-2 flex flex-col gap-6">
         <section>
-          <label class="group-label mb-2">Automatic download fallback</label>
+          <label class="group-label mb-2">{{ $t('Automatic download fallback') }}</label>
           <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-2">
-            "Download all/album lyrics" always tries LRCLIB first. When LRCLIB has no synced lyrics, these providers are tried in
-            order (strict match: title ≥ 80%, duration within ~4 s).
+            {{ $t('"Download all/album lyrics" always tries LRCLIB first. When LRCLIB has no synced lyrics, these providers are tried in order (strict match: title ≥ 80%, duration within ~4 s).') }}
           </p>
           <div v-for="(p, index) in orderedFallback" :key="p.id" class="flex items-center gap-2 py-1">
             <CheckboxButton :id="`pp-fb-${p.id}`" :model-value="p.enabled" :name="`pp-fb-${p.id}`" @update:model-value="toggleFallback(p.id)">
-              {{ p.name }}
-              <span v-if="!p.configured" class="text-amber-600 dark:text-amber-400 text-xs">(needs {{ p.credentialHint }})</span>
+              {{ $t(p.name) }}
+              <span v-if="!p.configured" class="text-amber-600 dark:text-amber-400 text-xs">({{ $t('needs {hint}', { hint: $t(p.credentialHint) }) }})</span>
             </CheckboxButton>
             <div class="grow" />
             <button v-if="p.enabled" class="button button-normal rounded-full w-7 h-7 text-xs" :disabled="index === 0" @click="move(p.id, -1)">▲</button>
@@ -30,45 +38,51 @@
           </div>
           <div class="mt-2 flex flex-col gap-1">
             <CheckboxButton id="pp-prefer-synced" v-model="settings.preferSynced" name="pp-prefer-synced">
-              Keep trying the next provider when one only has plain lyrics
+              {{ $t('Keep trying the next provider when one only has plain lyrics') }}
             </CheckboxButton>
             <CheckboxButton id="pp-genius" v-model="settings.geniusPlainFallback" name="pp-genius">
-              Use Genius as last resort for plain lyrics
+              {{ $t('Use Genius as last resort for plain lyrics') }}
             </CheckboxButton>
           </div>
         </section>
 
         <section class="flex flex-col gap-3">
-          <label class="group-label">Credentials</label>
+          <label class="group-label">{{ $t('Credentials') }}</label>
           <p class="text-xs text-neutral-500 dark:text-neutral-400">
-            Stored locally in the LRCGet++ database. Cookies: log in on the service's website, open the browser DevTools →
-            Application/Storage → Cookies and copy the value. They are only sent to the respective service.
+            {{ $t('Stored locally in the LRCGet++ database. Cookies: log in on the service\'s website, open the browser DevTools → Application/Storage → Cookies and copy the value. They are only sent to the respective service.') }}
           </p>
 
           <div>
-            <label class="child-label block mb-1">Musixmatch user token (optional)</label>
-            <input v-model="settings.musixmatchToken" type="password" class="input w-full h-8 px-2" placeholder="usertoken of your logged-in Musixmatch account (guest tokens return scrambled lyrics)" />
+            <label class="child-label block mb-1">{{ $t('Musixmatch user token (optional)') }}</label>
+            <input v-model="settings.musixmatchToken" type="password" class="input w-full h-8 px-2" :placeholder="$t('usertoken of your logged-in Musixmatch account (guest tokens return scrambled lyrics)')" />
           </div>
           <div class="flex flex-col gap-2">
             <label class="child-label block">Spotify</label>
-            <div>
-              <label class="text-xs text-neutral-500 block mb-1"><code>sp_dc</code> cookie (open.spotify.com): needed for lyrics</label>
-              <input v-model="settings.spotifySpDc" type="password" class="input w-full h-8 px-2" />
+            <div class="flex items-center gap-2 text-sm flex-wrap">
+              <span class="text-xs text-neutral-500">{{ $t('Lyrics: web player token (about one hour)') }}</span>
+              <span v-if="spotifyTokenMinutes > 0" class="text-green-700 dark:text-green-400 text-xs">
+                {{ $t('valid for {minutes} more minutes', { minutes: spotifyTokenMinutes }) }}
+              </span>
+              <span v-else-if="settings.spotifyAuthToken" class="text-amber-600 dark:text-amber-400 text-xs">{{ $t('expired') }}</span>
+              <span v-else class="text-neutral-500 text-xs">{{ $t('not set') }}</span>
+              <button class="button button-primary rounded-full text-xs px-3 py-1" @click="openSpotifyTokenPrompt()">
+                {{ settings.spotifyAuthToken ? $t('Paste a new token') : $t('Paste token') }}
+              </button>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="text-xs text-neutral-500 block mb-1">Your developer app Client ID (optional, for search/albums)</label>
+                <label class="text-xs text-neutral-500 block mb-1">{{ $t('Your developer app Client ID (optional, for search/albums)') }}</label>
                 <input v-model="settings.spotifyClientId" type="text" class="input w-full h-8 px-2" placeholder="developer.spotify.com/dashboard" />
               </div>
               <div>
-                <label class="text-xs text-neutral-500 block mb-1">Redirect URI (must match the app settings)</label>
+                <label class="text-xs text-neutral-500 block mb-1">{{ $t('Redirect URI (must match the app settings)') }}</label>
                 <input v-model="settings.spotifyRedirectUri" type="text" class="input w-full h-8 px-2" />
               </div>
             </div>
             <div class="flex items-center gap-2 text-sm">
               <template v-if="settings.spotifyRefreshToken">
-                <span class="text-green-700 dark:text-green-400">Developer app connected</span>
-                <button class="button button-normal rounded-full text-xs px-3 py-1" @click="spotifyLogout">Disconnect</button>
+                <span class="text-green-700 dark:text-green-400">{{ $t('Developer app connected') }}</span>
+                <button class="button button-normal rounded-full text-xs px-3 py-1" @click="spotifyLogout">{{ $t('Disconnect') }}</button>
               </template>
               <button
                 v-else
@@ -76,39 +90,39 @@
                 :disabled="spotifyLoggingIn || !settings.spotifyClientId"
                 @click="spotifyLogin"
               >
-                {{ spotifyLoggingIn ? 'Waiting for the browser…' : 'Connect developer app' }}
+                {{ spotifyLoggingIn ? $t('Waiting for the browser…') : $t('Connect developer app') }}
               </button>
-              <span class="text-xs text-neutral-500">Without it, search uses the Spotify web player API.</span>
+              <span class="text-xs text-neutral-500">{{ $t('Without it, search uses the Spotify web player API.') }}</span>
             </div>
           </div>
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
-              <label class="child-label block mb-1">Apple Music — <code>media-user-token</code> cookie (music.apple.com)</label>
+              <label class="child-label block mb-1">{{ $t('Apple Music —') }} <code>media-user-token</code> {{ $t('cookie (music.apple.com)') }}</label>
               <input v-model="settings.appleMediaUserToken" type="password" class="input w-full h-8 px-2" />
             </div>
             <div>
-              <label class="child-label block mb-1">Storefront</label>
+              <label class="child-label block mb-1">{{ $t('Storefront') }}</label>
               <input v-model="settings.appleStorefront" type="text" class="input w-full h-8 px-2" placeholder="us, it, gb…" />
             </div>
           </div>
           <div>
-            <label class="child-label block mb-1">Deezer — <code>arl</code> cookie (deezer.com)</label>
+            <label class="child-label block mb-1">{{ $t('Deezer —') }} <code>arl</code> {{ $t('cookie (deezer.com)') }}</label>
             <input v-model="settings.deezerArl" type="password" class="input w-full h-8 px-2" />
           </div>
           <div>
             <label class="child-label block mb-1">TIDAL</label>
             <div class="flex items-center gap-2 text-sm">
               <template v-if="settings.tidalRefreshToken">
-                <span class="text-green-700 dark:text-green-400">Logged in ({{ settings.tidalCountryCode || '??' }})</span>
-                <button class="button button-normal rounded-full text-xs px-3 py-1" @click="tidalLogout">Log out</button>
+                <span class="text-green-700 dark:text-green-400">{{ $t('Logged in ({country})', { country: settings.tidalCountryCode || '??' }) }}</span>
+                <button class="button button-normal rounded-full text-xs px-3 py-1" @click="tidalLogout">{{ $t('Log out') }}</button>
               </template>
               <template v-else-if="tidalLogin">
-                <span>Open <a href="#" class="link" @click.prevent="openUrl(tidalLogin.verificationUrl)">{{ tidalLogin.verificationUrl }}</a> and confirm code <b>{{ tidalLogin.userCode }}</b>…</span>
+                <span>{{ $t('Open') }} <a href="#" class="link" @click.prevent="openUrl(tidalLogin.verificationUrl)">{{ tidalLogin.verificationUrl }}</a> {{ $t('and confirm code') }} <b>{{ tidalLogin.userCode }}</b>…</span>
               </template>
-              <button v-else class="button button-primary rounded-full text-xs px-3 py-1" @click="startTidalLogin">Log in to TIDAL</button>
+              <button v-else class="button button-primary rounded-full text-xs px-3 py-1" @click="startTidalLogin">{{ $t('Log in to TIDAL') }}</button>
             </div>
             <details class="mt-1 text-xs">
-              <summary class="cursor-pointer text-neutral-500">Advanced: TIDAL client credentials</summary>
+              <summary class="cursor-pointer text-neutral-500">{{ $t('Advanced: TIDAL client credentials') }}</summary>
               <div class="grid grid-cols-2 gap-2 mt-1">
                 <input v-model="settings.tidalClientId" type="text" class="input h-8 px-2" placeholder="client id" />
                 <input v-model="settings.tidalClientSecret" type="password" class="input h-8 px-2" placeholder="client secret" />
@@ -121,40 +135,39 @@
       <!-- AI sync -->
       <div v-if="tab === 'ai'" class="grow overflow-y-auto pr-2 flex flex-col gap-5">
         <p class="text-xs text-neutral-600 dark:text-neutral-400">
-          When only plain lyrics exist, Whisper (running locally, offline) listens to the track and places each existing lyric
-          line at the moment it is sung. It never writes lyrics itself: what it hears is only used as a timing reference. Results depend on how clear the vocals are in the mix; always review them for important tracks.
+          {{ $t('When only plain lyrics exist, Whisper (running locally, offline) listens to the track and places each existing lyric line at the moment it is sung. It never writes lyrics itself: what it hears is only used as a timing reference. Results depend on how clear the vocals are in the mix; always review them for important tracks.') }}
         </p>
 
         <section>
-          <label class="group-label mb-2">Model</label>
+          <label class="group-label mb-2">{{ $t('Model') }}</label>
           <div v-for="m in models" :key="m.id" class="flex items-center gap-2 py-1.5 border-b border-neutral-100 dark:border-neutral-700">
             <input :id="`pp-model-${m.id}`" v-model="settings.whisperModel" type="radio" :value="m.id" />
             <label :for="`pp-model-${m.id}`" class="grow text-sm">
               <b>{{ m.id }}</b> <span class="text-xs text-neutral-500">{{ m.sizeMb }} MB — {{ m.description }}</span>
             </label>
             <span v-if="downloadingId === m.id" class="text-xs">{{ downloadPercent }}%</span>
-            <button v-else-if="!m.downloaded" class="button button-normal rounded-full text-xs px-3 py-1" :disabled="!!downloadingId" @click="downloadModel(m.id)">Download</button>
-            <button v-else class="button button-normal rounded-full text-xs px-3 py-1" @click="deleteModel(m.id)">Delete</button>
+            <button v-else-if="!m.downloaded" class="button button-normal rounded-full text-xs px-3 py-1" :disabled="!!downloadingId" @click="downloadModel(m.id)">{{ $t('Download') }}</button>
+            <button v-else class="button button-normal rounded-full text-xs px-3 py-1" @click="deleteModel(m.id)">{{ $t('Delete') }}</button>
           </div>
         </section>
 
         <section class="grid grid-cols-2 gap-3">
           <div>
-            <label class="child-label block mb-1">Language (ISO code, empty = auto)</label>
+            <label class="child-label block mb-1">{{ $t('Language (ISO code, empty = auto)') }}</label>
             <input v-model="settings.whisperLanguage" type="text" class="input w-full h-8 px-2" placeholder="auto, en, it, ja…" />
           </div>
           <div>
-            <label class="child-label block mb-1">CPU threads (0 = automatic)</label>
+            <label class="child-label block mb-1">{{ $t('CPU threads (0 = automatic)') }}</label>
             <input v-model.number="settings.whisperThreads" type="number" min="0" max="64" class="input w-full h-8 px-2" />
           </div>
         </section>
 
         <CheckboxButton id="pp-auto-ai" v-model="settings.autoAiSync" name="pp-auto-ai">
-          Auto AI-sync during bulk downloads when only plain lyrics are found (a few seconds to ~1 min per track)
+          {{ $t('Auto AI-sync during bulk downloads when only plain lyrics are found (a few seconds to ~1 min per track)') }}
         </CheckboxButton>
 
         <section class="text-xs text-neutral-600 dark:text-neutral-400">
-          <label class="group-label mb-1">Indicative time for a 4-minute song (mid-range 8-thread CPU, AVX2)</label>
+          <label class="group-label mb-1">{{ $t('Indicative time for a 4-minute song (mid-range 8-thread CPU, AVX2)') }}</label>
           <table class="w-full">
             <tr><td>base</td><td>≈ 10–25 s</td><td>~400 MB RAM</td></tr>
             <tr><td>small-q5_1</td><td>≈ 30–75 s</td><td>~700 MB RAM</td></tr>
@@ -165,14 +178,15 @@
       </div>
 
       <div class="flex-none flex justify-end gap-2">
-        <button class="button button-normal rounded-full text-xs px-5 py-2" @click="emit('close')">Cancel</button>
-        <button class="button button-primary rounded-full text-xs px-5 py-2" :disabled="saving" @click="save">Save</button>
+        <button class="button button-normal rounded-full text-xs px-5 py-2" @click="emit('close')">{{ $t('Cancel') }}</button>
+        <button class="button button-primary rounded-full text-xs px-5 py-2" :disabled="saving" @click="save">{{ $t('Save') }}</button>
       </div>
     </div>
   </BaseModal>
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -180,12 +194,27 @@ import { open as openUrl } from '@tauri-apps/plugin-shell'
 import { useToast } from 'vue-toastification'
 import BaseModal from '@/components/common/BaseModal.vue'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
-import { loadProviders } from '@/composables/plusplus.js'
+import { loadProviders, usePlusPlus } from '@/composables/plusplus.js'
+import { SUPPORTED_LOCALES, localePreference, setLocalePreference } from '@/i18n/index.js'
 
 const emit = defineEmits(['close'])
 const toast = useToast()
 
 const tab = ref('providers')
+const { openSpotifyTokenPrompt } = usePlusPlus()
+const nowTick = ref(Date.now())
+const tickTimer = setInterval(() => (nowTick.value = Date.now()), 30000)
+const spotifyTokenMinutes = computed(() => {
+  if (!settings.value?.spotifyAuthToken) return 0
+  return Math.max(0, Math.round((settings.value.spotifyAuthTokenExpiresAt * 1000 - nowTick.value) / 60000))
+})
+const refreshSpotifyToken = async () => {
+  const fresh = await invoke('get_plus_settings')
+  if (settings.value) {
+    settings.value.spotifyAuthToken = fresh.spotifyAuthToken
+    settings.value.spotifyAuthTokenExpiresAt = fresh.spotifyAuthTokenExpiresAt
+  }
+}
 const settings = ref(null)
 const providers = ref([])
 const models = ref([])
@@ -233,10 +262,10 @@ const save = async () => {
   sanitize()
   try {
     settings.value = await invoke('set_plus_settings', { settings: settings.value })
-    toast.success('LRCGet++ settings saved')
+    toast.success(t('LRCGet++ settings saved'))
     emit('close')
   } catch (e) {
-    toast.error(String(e))
+    toast.error(tBackend(String(e)))
   } finally {
     saving.value = false
   }
@@ -254,7 +283,7 @@ const startTidalLogin = async () => {
       if (!tidalLogin.value) return
       if (Date.now() > deadline) {
         tidalLogin.value = null
-        toast.error('TIDAL login expired, try again')
+        toast.error(t('TIDAL login expired, try again'))
         return
       }
       try {
@@ -268,12 +297,12 @@ const startTidalLogin = async () => {
             tidalExpiresAt: fresh.tidalExpiresAt,
           })
           tidalLogin.value = null
-          toast.success('Logged in to TIDAL')
+          toast.success(t('Logged in to TIDAL'))
           return
         }
       } catch (e) {
         tidalLogin.value = null
-        toast.error(String(e))
+        toast.error(tBackend(String(e)))
         return
       }
       if (!tidalLogin.value) return
@@ -281,7 +310,7 @@ const startTidalLogin = async () => {
     }
     tidalTimer = setTimeout(poll, Math.max(2, tidalLogin.value.interval) * 1000)
   } catch (e) {
-    toast.error(String(e))
+    toast.error(tBackend(String(e)))
   }
 }
 
@@ -302,9 +331,9 @@ const spotifyLogin = async () => {
       spotifyRefreshToken: fresh.spotifyRefreshToken,
       spotifyExpiresAt: fresh.spotifyExpiresAt,
     })
-    toast.success('Spotify developer app connected')
+    toast.success(t('Spotify developer app connected'))
   } catch (e) {
-    toast.error(String(e))
+    toast.error(tBackend(String(e)))
   } finally {
     spotifyLoggingIn.value = false
   }
@@ -337,9 +366,9 @@ const downloadModel = async id => {
   downloadPercent.value = 0
   try {
     await invoke('whisper_download_model', { modelId: id })
-    toast.success(`Model ${id} downloaded`)
+    toast.success(t('Model {id} downloaded', { id }))
   } catch (e) {
-    toast.error(String(e))
+    toast.error(tBackend(String(e)))
   } finally {
     downloadingId.value = null
     await refreshModels()
@@ -352,6 +381,7 @@ const deleteModel = async id => {
 }
 
 onMounted(async () => {
+  window.addEventListener('focus', refreshSpotifyToken)
   unlisten = await listen('whisper-download-progress', event => {
     const { downloaded, total } = event.payload
     downloadPercent.value = total ? Math.round((downloaded / total) * 100) : 0
@@ -362,11 +392,13 @@ onMounted(async () => {
     providers.value = p
     await refreshModels()
   } catch (e) {
-    toast.error(String(e))
+    toast.error(tBackend(String(e)))
   }
 })
 
 onUnmounted(() => {
+  clearInterval(tickTimer)
+  window.removeEventListener('focus', refreshSpotifyToken)
   if (tidalTimer) clearTimeout(tidalTimer)
   tidalLogin.value = null
   if (unlisten) unlisten()

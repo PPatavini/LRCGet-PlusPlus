@@ -147,6 +147,13 @@ Shortcut behavior and shortcut-menu content share one canonical registry:
 
 Utils: `src/utils/` (parsing, linting), Composables: `composables/edit-lyrics-v2/`, `composables/export.js`. Default word timing tokenization uses backend `segment_words` (Charabia), with frontend tokenizer fallback.
 
+## Internationalization (`src/i18n/`)
+
+- `index.js`: `t(text, params)` (English source string as key, `{name}` placeholders), `tBackend(message)` for Rust messages (exact strings plus the regex rules in `backend.js`), `localePreference` / `setLocalePreference` (`auto` follows `navigator.language`; the choice is stored in `localStorage` under `lrcgetpp.locale`). The plugin registers `$t` and `$tb` for templates.
+- `it.js`: Italian dictionary. A missing key falls back to English.
+- `i18n.test.js` scans every `.vue`/`.js` file for `t('…')` / `$t('…')` and fails when a key has no Italian translation or the placeholders differ, so new UI strings must be added to `it.js`.
+- Convention: wrap user-visible literals with `$t('…')` in templates and `t('…')` in scripts. Messages coming from the backend go through `$tb(…)` / `tBackend(…)`.
+
 ## LRCGet++ UI
 
 - `composables/plusplus.js`: `usePlusPlus()` opens the four modals below (vue-final-modal `useModal`), `loadProviders()` caches `list_lyrics_providers`, last used provider in `localStorage` (`lrcgetpp.lastProvider`), `formatDuration()`.

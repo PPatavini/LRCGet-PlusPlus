@@ -1,3 +1,4 @@
+import { tBackend } from '@/i18n/index.js'
 import { invoke } from '@tauri-apps/api/core'
 import { computed, ref, watch } from 'vue'
 import {
@@ -405,7 +406,7 @@ export function useEditLyricsV2Document({ audioSource, lyricsfile, trackId, prog
       return true
     } catch (error) {
       console.error(error)
-      toast.error(error)
+      toast.error(tBackend(error))
       return false
     }
   }

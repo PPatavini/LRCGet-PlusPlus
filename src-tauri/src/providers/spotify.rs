@@ -20,7 +20,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const CLIENT_ID: &str = "65b708073fc0480ea92a077233ca87bd";
 const SP_VERSION: &str = "128800483";
 const DESKTOP_UA: &str = "Spotify/128800483 Win32_x86_64/Windows 10 (10.0.19044; x64)";
-const DEVICE_CLIENT_TOKEN: &str = "AAAyQwhc1wWtqYH7spRtLROv2auz6t7xi6xV0OIlc62hyvNrbjR3Lky8Lh2s7fi8jbjX1k31NBQ6d+mpEcAyXCvrNDmZSgTjuJ1QBVzqHOpP5t4E4kDvB36AfvXmcgZltN5dYgbiHal/R2LNupoZvT1fKocen24bUAHsInYgCtKy+kft4OWN1kaFo8LfNZymZzmXBXfxKfCiO1dKBQPz7Rv5hVPpcoyxkfAl4R5aNdap3iuRdAcaB4Udx28Eu98yrA==";
 const SCOPE: &str = "playlist-read,playlist-read-private,streaming,user-library-read,user-read-private,user-read-email,user-read-playback-state";
 
 static TOKEN: Mutex<Option<(String, String, Instant)>> = Mutex::new(None); // (sp_dc, token, expiry)
@@ -99,10 +98,36 @@ async fn device_flow_token(sp_dc: &str) -> Result<(String, u64)> {
     Ok((access, expires))
 }
 
+/// Marker the frontend looks for to open the "paste a new Spotify token" prompt.
+pub const TOKEN_EXPIRED_MARKER: &str = "[spotify-token-expired]";
+
+fn now_secs_i64() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64
+}
+
+/// The web-player Bearer token pasted by the user (DevTools -> Network ->
+/// `color-lyrics` -> `authorization`). Valid for about one hour. This is the
+/// method used by multiplatform-lyric-downloader: Spotify blocks automated
+/// sp_dc token exchange, so lyrics need this manually copied token.
+fn pasted_token(ctx: &ProviderContext) -> Result<Option<String>> {
+    let s = ctx.settings();
+    let token = s.spotify_auth_token.trim().trim_start_matches("Bearer ").trim().to_owned();
+    if token.is_empty() {
+        return Ok(None);
+    }
+    if s.spotify_auth_token_expires_at <= now_secs_i64() {
+        bail!("{TOKEN_EXPIRED_MARKER} Your Spotify token has expired (it lasts about an hour): paste a new one");
+    }
+    Ok(Some(token))
+}
+
 async fn token(ctx: &ProviderContext) -> Result<String> {
+    if let Some(token) = pasted_token(ctx)? {
+        return Ok(token);
+    }
     let sp_dc = ctx.settings().spotify_sp_dc.trim().to_owned();
     if sp_dc.is_empty() {
-        bail!("Spotify needs your sp_dc cookie: add it in LRCGet++ settings");
+        bail!("{TOKEN_EXPIRED_MARKER} Spotify needs a token from the web player: paste it in LRCGet++ settings");
     }
     if let Some((cached_dc, token, expiry)) = TOKEN.lock().unwrap().clone() {
         if cached_dc == sp_dc && Instant::now() < expiry {
@@ -240,6 +265,9 @@ async fn gql(token: &str, op: &str, variables: Value) -> Result<Value> {
         "Spotify",
         super::http::client()
             .post("https://api-partner.spotify.com/pathfinder/v1/query")
+            .header("App-Platform", "WebPlayer")
+            .header("Origin", "https://open.spotify.com")
+            .header("Referer", "https://open.spotify.com/")
             .bearer_auth(token)
             .json(&body),
     )
@@ -508,57 +536,85 @@ pub async fn pkce_exchange(client_id: &str, redirect_uri: &str, code: &str, veri
     ))
 }
 
-pub async fn fetch_lyrics(ctx: &ProviderContext, id: &str) -> Result<FetchedLyrics> {
-    let token = token(ctx).await?;
-    let id = id.rsplit(':').next().unwrap_or(id);
-    let url = format!("https://spclient.wg.spotify.com/color-lyrics/v2/track/{id}?format=json&vocalRemoval=false");
+/// Headers of the Spotify web player (same set as multiplatform-lyric-downloader).
+fn web_player_headers(builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
+    builder
+        .header("User-Agent", BROWSER_UA)
+        .header("Accept", "application/json")
+        .header("Accept-Language", "en-US,en;q=0.9")
+        .header("Referer", "https://open.spotify.com/")
+        .header("Origin", "https://open.spotify.com")
+        .header("Sec-Fetch-Dest", "empty")
+        .header("Sec-Fetch-Mode", "cors")
+        .header("Sec-Fetch-Site", "same-origin")
+        .header("App-Platform", "WebPlayer")
+        .header("Spotify-App-Version", "1.2.46.25.g21775a4b")
+}
 
-    let mut response = desktop_headers(super::http::client().get(&url))
-        .header("accept", "application/json")
+pub async fn fetch_lyrics(ctx: &ProviderContext, id: &str) -> Result<FetchedLyrics> {
+    let id = id.rsplit(':').next().unwrap_or(id);
+    let url = format!("https://spclient.wg.spotify.com/color-lyrics/v2/track/{id}?format=json&vocalRemoval=false&market=from_token");
+
+    let Some(token) = pasted_token(ctx)? else {
+        bail!(
+            "{TOKEN_EXPIRED_MARKER} Spotify lyrics need a token from the web player (about one hour validity): paste it in LRCGet++ settings"
+        );
+    };
+    let response = web_player_headers(super::http::client().get(&url))
         .bearer_auth(&token)
         .send()
-        .await?;
-    if response.status().as_u16() == 401 {
-        // Legacy WebPlayer identity, works for some cookie/token combinations.
-        response = super::http::client()
-            .get(&url)
-            .header("user-agent", BROWSER_UA)
-            .header("accept", "application/json")
-            .header("app-platform", "WebPlayer")
-            .header("client-token", DEVICE_CLIENT_TOKEN)
-            .bearer_auth(&token)
-            .send()
-            .await?;
-    }
+        .await
+        .map_err(|e| anyhow!("Spotify: network error: {}", e.without_url()))?;
     match response.status().as_u16() {
-        404 => bail!(
-            "Spotify returned no lyrics (HTTP 404). Spotify's lyrics endpoint currently rejects tokens obtained from the sp_dc cookie; \
-             Spotify's lyrics come from Musixmatch, so use Musixmatch with your personal token instead"
-        ),
+        401 => {
+            ctx.update_settings(|s| s.spotify_auth_token_expires_at = 0);
+            bail!("{TOKEN_EXPIRED_MARKER} Spotify rejected the token (expired): paste a new one");
+        }
+        403 => bail!("{TOKEN_EXPIRED_MARKER} Spotify refused the token (403): copy a fresh one from the web player"),
+        404 => return Ok(FetchedLyrics::default()), // no lyrics for this track
+        429 => bail!("Spotify: rate limited, retry in a minute"),
         s if s >= 400 => bail!("Spotify lyrics: HTTP {s}"),
         _ => {}
     }
     let v: Value = response.json().await?;
-    let synced = str_at(&v, "/lyrics/syncType").as_deref() == Some("LINE_SYNCED");
+    Ok(parse_color_lyrics(&v))
+}
+
+fn parse_color_lyrics(v: &Value) -> FetchedLyrics {
+    let synced = str_at(v, "/lyrics/syncType").as_deref() == Some("LINE_SYNCED");
     let mut plain = Vec::new();
     let mut lrc = Vec::new();
-    for line in array_at(&v, "/lyrics/lines") {
+    for line in array_at(v, "/lyrics/lines") {
         let words = str_at(line, "/words").unwrap_or_default();
         let words = if words == "♪" { String::new() } else { words };
         let start = f64_at(line, "/startTimeMs").unwrap_or(0.0) as i64;
         lrc.push(format!("{}{}", super::format_lrc_timestamp(start), words));
         plain.push(words);
     }
-    Ok(FetchedLyrics {
+    FetchedLyrics {
         synced: if synced && !lrc.is_empty() { Some(lrc.join("\n")) } else { None },
-        plain: if plain.is_empty() { None } else { Some(plain.join("\n")) },
+        plain: if plain.iter().all(|l| l.is_empty()) { None } else { Some(plain.join("\n")) },
         ..Default::default()
-    })
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_color_lyrics() {
+        let v = serde_json::json!({"lyrics": {"syncType": "LINE_SYNCED", "lines": [
+            {"startTimeMs": "45330", "words": "In pitch dark"},
+            {"startTimeMs": "49300", "words": "♪"},
+            {"startTimeMs": "51000", "words": "I go walking"}
+        ]}});
+        let l = parse_color_lyrics(&v);
+        assert_eq!(l.synced.as_deref(), Some("[00:45.33]In pitch dark\n[00:49.30]\n[00:51.00]I go walking"));
+        let unsynced = parse_color_lyrics(&serde_json::json!({"lyrics": {"syncType": "UNSYNCED", "lines": [{"startTimeMs": "0", "words": "a"}]}}));
+        assert!(unsynced.synced.is_none());
+        assert_eq!(unsynced.plain.as_deref(), Some("a"));
+    }
 
     #[test]
     fn pkce_challenge_matches_rfc7636_example() {

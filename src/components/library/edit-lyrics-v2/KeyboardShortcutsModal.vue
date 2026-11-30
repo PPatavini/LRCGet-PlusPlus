@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="Keyboard Shortcuts"
+    :title="$t('Keyboard Shortcuts')"
     :esc-to-close="true"
     :click-to-close="true"
     content-class="w-full max-w-md max-h-[80vh]"
@@ -10,13 +10,13 @@
     <div class="flex flex-col gap-5 mx-3">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs text-neutral-500 dark:text-neutral-400">
-          {{ isConfigMode ? 'Press Change, then press the new shortcut' : 'View all shortcuts' }}
+          {{ isConfigMode ? $t('Press Change, then press the new shortcut') : $t('View all shortcuts') }}
         </span>
         <div class="flex items-center gap-2">
           <button
             class="button button-normal p-1.5 rounded h-7 w-7 inline-flex items-center justify-center"
-            :title="isConfigMode ? 'Done configuring shortcuts' : 'Configure shortcuts'"
-            :aria-label="isConfigMode ? 'Done configuring shortcuts' : 'Configure shortcuts'"
+            :title="isConfigMode ? $t('Done configuring shortcuts') : $t('Configure shortcuts')"
+            :aria-label="isConfigMode ? $t('Done configuring shortcuts') : $t('Configure shortcuts')"
             @click="isConfigMode = !isConfigMode"
           >
             <Check v-if="isConfigMode" class="w-4 h-4" />
@@ -26,8 +26,8 @@
             v-if="isConfigMode"
             class="button button-normal p-1.5 rounded h-7 w-7 inline-flex items-center justify-center"
             :class="resetAllButtonClass"
-            title="Reset all shortcuts"
-            aria-label="Reset all shortcuts"
+            :title="$t('Reset all shortcuts')"
+            :aria-label="$t('Reset all shortcuts')"
             @click="handleResetAll"
           >
             <Restore class="w-4 h-4" />
@@ -40,7 +40,7 @@
         class="rounded-md border border-amber-300/70 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-2"
       >
         <p class="text-xs font-medium text-amber-800 dark:text-amber-200">
-          Duplicate shortcuts detected ({{ duplicateGroups.length }}). Conflicting shortcuts are highlighted below.
+          {{ $t('Duplicate shortcuts detected ({count}). Conflicting shortcuts are highlighted below.', { count: duplicateGroups.length }) }}
         </p>
       </div>
 
@@ -71,12 +71,12 @@
             class="flex items-start justify-between gap-4"
           >
             <div class="flex flex-col gap-0.5">
-              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ shortcut.description }}</span>
+              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ $t(shortcut.description) }}</span>
               <span
                 v-if="isConfigMode && shortcut.id && hasDuplicateShortcut(shortcut.id)"
                 class="text-xs text-amber-700 dark:text-amber-300"
               >
-                Conflicts with: {{ getDuplicateConflictText(shortcut.id) }}
+                {{ $t('Conflicts with: {list}', { list: getDuplicateConflictText(shortcut.id) }) }}
               </span>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -104,13 +104,13 @@
                     :class="changeButtonClass(shortcut.id)"
                     :title="
                       captureShortcutId === shortcut.id
-                        ? 'Press keys for new shortcut'
-                        : `Change shortcut for ${shortcut.description}`
+                        ? $t('Press keys for new shortcut')
+                        : $t('Change shortcut for {name}', { name: $t(shortcut.description) })
                     "
                     :aria-label="
                       captureShortcutId === shortcut.id
-                        ? 'Press keys for new shortcut'
-                        : `Change shortcut for ${shortcut.description}`
+                        ? $t('Press keys for new shortcut')
+                        : $t('Change shortcut for {name}', { name: $t(shortcut.description) })
                     "
                     @click="startCapture(shortcut.id)"
                   >
@@ -120,8 +120,8 @@
                   <button
                     class="button button-normal p-1 rounded h-6 w-6 inline-flex items-center justify-center"
                     :class="resetButtonClass(shortcut.id, shortcut)"
-                    :title="`Reset shortcut for ${shortcut.description}`"
-                    :aria-label="`Reset shortcut for ${shortcut.description}`"
+                    :title="$t('Reset shortcut for {name}', { name: $t(shortcut.description) })"
+                    :aria-label="$t('Reset shortcut for {name}', { name: $t(shortcut.description) })"
                     @click="handleResetShortcut(shortcut.id)"
                   >
                     <Restore class="w-4 h-4" />

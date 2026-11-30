@@ -22,6 +22,10 @@ Get the latest `LRCGet++_x.y.z_x64-setup.exe` (recommended) or `.msi` from the
 
 LRCGet++ uses its own app identifier and data folder, so it can be installed next to the original LRCGET.
 
+## Language
+
+The interface is available in **English** and **Italian**. It follows the system language, and you can change it in ⋮ → *Providers & AI sync* → *Language*.
+
 ## Using the new features
 
 | Where | What |
@@ -37,7 +41,7 @@ LRCGet++ uses its own app identifier and data folder, so it can be installed nex
 |----------|-------|-------|
 | LRCLIB, NetEase, Genius | nothing | Searching Deezer, Apple Music and NetEase catalogues needs no account |
 | Musixmatch | your personal `usertoken` | Musixmatch's guest token returns scrambled lyrics, so it is rejected |
-| Spotify | optional: your own developer app (Client ID + Redirect URI, "Connect developer app") for search/albums; `sp_dc` cookie for lyrics | Without a developer app, search uses the web player API. **Lyrics currently don't work**: Spotify's lyrics endpoint rejects tokens obtained from `sp_dc` (HTTP 404). Spotify's lyrics come from Musixmatch, so use that |
+| Spotify | lyrics: the **web player token** (Settings → Spotify → *Paste token*; open.spotify.com → F12 → Network → `color-lyrics` → `authorization`, the part after `Bearer `). Valid about one hour; LRCGet++ asks for a new one when it expires. Optional: your own developer app (Client ID + Redirect URI) for search/albums | Same method as [multiplatform-lyric-downloader](https://github.com/tappyduckmancodes/multiplatform-lyric-downloader): Spotify blocks automated `sp_dc` token exchange |
 | Apple Music | `media-user-token` cookie from music.apple.com + storefront | Needs an active subscription |
 | TIDAL | in-app device login (link.tidal.com) | Tokens are refreshed automatically. Lyrics come from TIDAL's v2 API (synced when available) |
 | Deezer | `arl` cookie from deezer.com | Lyrics come from Deezer's GraphQL API (the old `song.getLyrics` method no longer returns lyrics) |

@@ -1,17 +1,17 @@
 <template>
-  <BaseModal :title="title" content-class="w-full max-w-sm" :close-button="false">
-    <p class="text-neutral-800 dark:text-neutral-600">{{ message }}</p>
+  <BaseModal :title="$t(title)" content-class="w-full max-w-sm" :close-button="false">
+    <p class="text-neutral-800 dark:text-neutral-600">{{ $t(message) }}</p>
 
     <template #footer>
       <div class="w-full flex justify-end gap-2">
         <button class="button button-normal px-4 h-8 rounded-full text-sm" @click="emit('cancel')">
-          {{ cancelText }}
+          {{ $t(cancelText) }}
         </button>
         <button
           class="button button-primary px-4 h-8 rounded-full text-sm"
           @click="emit('confirm')"
         >
-          {{ confirmText }}
+          {{ $t(confirmText) }}
         </button>
       </div>
     </template>

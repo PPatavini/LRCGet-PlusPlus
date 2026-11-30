@@ -25,11 +25,11 @@
             <button
               class="absolute bottom-2 right-2 flex items-center gap-1 px-3 py-1 rounded text-xs font-bold bg-neutral-100 text-neutral-800 dark:bg-neutral-900 dark:text-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-800 shadow"
               type="button"
-              :aria-label="copied ? 'Copied' : 'Copy'"
+              :aria-label="copied ? $t('Copied') : $t('Copy')"
               @click.stop="onCopy"
             >
               <ContentCopy class="w-4 h-4" />
-              <span>{{ copied ? 'Copied' : 'Copy' }}</span>
+              <span>{{ copied ? $t('Copied') : $t('Copy') }}</span>
             </button>
           </div>
         </div>
@@ -51,7 +51,7 @@
             v-if="!expanded"
             class="flex w-full justify-center items-center text-neutral-800 text-sm grow italic dark:text-neutral-600"
           >
-            [Unsynchronized lyrics]
+            {{ $t('[Unsynchronized lyrics]') }}
           </div>
         </transition>
       </div>

@@ -59,23 +59,23 @@
         <span
           v-if="lyricsStatus === 'instrumental'"
           class="text-gray-200 font-bold text-[0.67rem] bg-gray-500 rounded px-1 py-0.5"
-          >Instrumental</span
+          >{{ $t('Instrumental') }}</span
         >
         <span
           v-else-if="lyricsStatus === 'word-synced'"
           class="text-indigo-950 font-bold text-[0.67rem] px-1 py-0.5 rounded bg-gradient-to-r from-amber-300 via-pink-400 to-violet-400 ring-1 ring-inset ring-white/40"
-          title="Word-synced lyrics"
-          >Word Synced</span
+          :title="$t('Word-synced lyrics')"
+          >{{ $t('Word Synced') }}</span
         >
         <span
           v-else-if="lyricsStatus === 'synced'"
           class="text-green-200 font-bold text-[0.67rem] bg-green-800 rounded px-1 py-0.5"
-          >Synced</span
+          >{{ $t('Synced') }}</span
         >
         <span
           v-else-if="lyricsStatus === 'plain'"
           class="text-gray-200 font-bold text-[0.67rem] bg-gray-800 rounded px-1 py-0.5"
-          >Plain</span
+          >{{ $t('Plain') }}</span
         >
       </div>
     </div>
@@ -121,7 +121,7 @@
           @click="revealInFileManager"
         >
           <FolderOpen class="flex-none" />
-          <span>Show in file manager</span>
+          <span>{{ $t('Show in file manager') }}</span>
         </button>
         <button
           class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-neutral-800 hover:bg-hoa-1100 hover:text-white dark:text-neutral-200 dark:hover:bg-hoa-1100"
@@ -129,7 +129,7 @@
           @click="runFromMenu(openProviderSearch)"
         >
           <CloudSearch class="flex-none" />
-          <span>Search all providers…</span>
+          <span>{{ $t('Search all providers…') }}</span>
         </button>
         <button
           class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-neutral-800 hover:bg-hoa-1100 hover:text-white dark:text-neutral-200 dark:hover:bg-hoa-1100"
@@ -137,7 +137,7 @@
           @click="runFromMenu(openAiSync)"
         >
           <Waveform class="flex-none" />
-          <span>AI sync (Whisper)…</span>
+          <span>{{ $t('AI sync (Whisper)…') }}</span>
         </button>
       </div>
     </Teleport>
@@ -145,6 +145,7 @@
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import Play from '~icons/mdi/play'
 import Pause from '~icons/mdi/pause'
 import TextSearch from '~icons/mdi/text-search'
@@ -237,7 +238,7 @@ const revealInFileManager = async () => {
   try {
     await invoke('reveal_track_in_file_manager', { trackId })
   } catch (error) {
-    toast.error(error?.toString?.() || 'Failed to show the file in the file manager')
+    toast.error(tBackend(error?.toString?.()) || t('Failed to show the file in the file manager'))
   }
 }
 

@@ -26,7 +26,7 @@
     >
       <div>
         <SyncedInsertButton
-          title="Add line before first"
+          :title="$t('Add line before first')"
           :opacity="insertControlOpacity(0)"
           @click="handleInsertButtonClick(0, $event)"
         />
@@ -65,14 +65,14 @@
 
           <SyncedInsertButton
             v-if="index < modelValue.length - 1"
-            title="Add line between"
+            :title="$t('Add line between')"
             :opacity="insertControlOpacity(index + 1)"
             @click="handleInsertButtonClick(index + 1, $event)"
           />
         </div>
 
         <SyncedInsertButton
-          title="Add line after last"
+          :title="$t('Add line after last')"
           :opacity="insertControlOpacity(modelValue.length)"
           @click="handleInsertButtonClick(modelValue.length, $event)"
         />
@@ -85,19 +85,19 @@
       class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-lg"
     >
       <span class="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap">
-        {{ selectedLineIndices.length }} lines selected
+        {{ $t('{count} lines selected', { count: selectedLineIndices.length }) }}
       </span>
       <div class="w-px h-4 bg-neutral-200 dark:bg-neutral-700" />
       <button
         class="button button-normal p-1 rounded-full text-xs h-6 w-6"
-        title="Rewind selected lines by 100ms"
+        :title="$t('Rewind selected lines by 100ms')"
         @click="handleBulkRewind"
       >
         <Rewind />
       </button>
       <button
         class="button button-normal p-1 rounded-full text-xs h-6 w-6"
-        title="Forward selected lines by 100ms"
+        :title="$t('Forward selected lines by 100ms')"
         @click="handleBulkForward"
       >
         <Forward />
@@ -105,7 +105,7 @@
       <div class="w-px h-4 bg-neutral-200 dark:bg-neutral-700" />
       <button
         class="button button-normal p-1 rounded-full text-xs h-6 w-6 text-red-500 dark:text-red-400"
-        title="Delete selected lines"
+        :title="$t('Delete selected lines')"
         @click="handleBulkDelete"
       >
         <Trash />

@@ -5,11 +5,16 @@ import PlusSettings from '@/components/plusplus/PlusSettings.vue'
 import ProviderSearch from '@/components/plusplus/ProviderSearch.vue'
 import AlbumLyricsSearch from '@/components/plusplus/AlbumLyricsSearch.vue'
 import AiSync from '@/components/plusplus/AiSync.vue'
+import SpotifyTokenPrompt from '@/components/plusplus/SpotifyTokenPrompt.vue'
+import { tBackend } from '@/i18n/index.js'
 
 const providers = ref([])
 const providerSearchTrack = ref(null)
 const albumSearchAlbum = ref(null)
 const aiSyncTrack = ref(null)
+const spotifyPromptReason = ref('')
+
+export const SPOTIFY_TOKEN_MARKER = '[spotify-token-expired]'
 
 const LAST_PROVIDER_KEY = 'lrcgetpp.lastProvider'
 
@@ -94,7 +99,36 @@ export function usePlusPlus() {
     },
   })
 
+  const spotifyPromptModal = useModal({
+    component: SpotifyTokenPrompt,
+    attrs: {
+      reason: spotifyPromptReason,
+      onClose() {
+        spotifyPromptModal.close()
+      },
+    },
+  })
+
+  /**
+   * Turn a command error into a translated message. When Spotify asks for a new
+   * web-player token, the token prompt opens automatically.
+   */
+  const handleProviderError = error => {
+    const raw = String(error ?? '')
+    const message = tBackend(raw)
+    if (raw.includes(SPOTIFY_TOKEN_MARKER)) {
+      spotifyPromptReason.value = message
+      spotifyPromptModal.open()
+    }
+    return message
+  }
+
   return {
+    handleProviderError,
+    openSpotifyTokenPrompt: (reason = '') => {
+      spotifyPromptReason.value = reason
+      spotifyPromptModal.open()
+    },
     openPlusSettings: () => settingsModal.open(),
     openProviderSearch: track => {
       providerSearchTrack.value = track

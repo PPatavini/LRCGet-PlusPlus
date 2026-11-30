@@ -1,6 +1,6 @@
 <template>
   <BaseModal
-    title="Preview"
+    :title="$t('Preview')"
     content-class="w-full h-[60vh] max-w-screen-md"
     body-class="flex flex-col gap-4 h-full min-h-0"
     @close="emit('close')"
@@ -83,7 +83,7 @@
       class="relative grow text-center text-neutral-700 dark:text-neutral-400 whitespace-pre h-full overflow-hidden"
     >
       <div class="grow p-4 h-full overflow-y-auto italic flex items-center justify-center">
-        This track is instrumental
+        {{ $t('This track is instrumental') }}
       </div>
     </div>
   </BaseModal>

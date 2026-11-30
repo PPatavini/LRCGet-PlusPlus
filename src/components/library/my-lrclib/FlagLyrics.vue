@@ -11,46 +11,46 @@
     <div class="flex flex-col items-center">
       <div v-if="!isFlagging">
         <div class="mb-4">
-          Do you want to flag the lyrics of the song
+          {{ $t('Do you want to flag the lyrics of the song') }}
           <strong>{{ trackName }} - {{ track.artistName }}</strong
           >?
         </div>
 
         <label for="flagReason" class="mb-2 text-xs font-bold"
-          >Please explain why you want to flag the lyrics:</label
+          >{{ $t('Please explain why you want to flag the lyrics:') }}</label
         >
         <textarea
           id="flagReason"
           v-model="flagReason"
           class="w-full p-2 rounded textarea"
-          placeholder="Explain why you want to flag the lyrics..."
+          :placeholder="$t('Explain why you want to flag the lyrics...')"
         />
       </div>
       <div v-else class="mb-4">
-        Flagging the lyrics of the song <strong>{{ trackName }} - {{ track.artistName }}</strong
+        {{ $t('Flagging the lyrics of the song') }} <strong>{{ trackName }} - {{ track.artistName }}</strong
         >...
       </div>
 
       <table v-if="isFlagging" class="text-xs table-auto font-mono uppercase">
         <tbody>
           <tr>
-            <td class="px-2 py-1">Request challenge...</td>
+            <td class="px-2 py-1">{{ $t('Request challenge...') }}</td>
             <td class="text-right px-2 py-1">
-              {{ progress.requestChallenge }}
+              {{ $tb(progress.requestChallenge) }}
             </td>
           </tr>
 
           <tr>
-            <td class="px-2 py-1">Solve challenge...</td>
+            <td class="px-2 py-1">{{ $t('Solve challenge...') }}</td>
             <td class="text-right px-2 py-1">
-              {{ progress.solveChallenge }}
+              {{ $tb(progress.solveChallenge) }}
             </td>
           </tr>
 
           <tr>
-            <td class="px-2 py-1">Flag lyrics...</td>
+            <td class="px-2 py-1">{{ $t('Flag lyrics...') }}</td>
             <td class="text-right px-2 py-1">
-              {{ progress.flagLyrics }}
+              {{ $tb(progress.flagLyrics) }}
             </td>
           </tr>
         </tbody>
@@ -60,17 +60,17 @@
     <template #footer>
       <div v-if="!isFlagging" class="flex gap-2 justify-center w-full">
         <button class="button button-primary px-8 py-2 rounded-full" @click="flagLyrics">
-          Confirm Flag
+          {{ $t('Confirm Flag') }}
         </button>
         <button class="button button-normal px-8 py-2 rounded-full" @click="$emit('close')">
-          Cancel
+          {{ $t('Cancel') }}
         </button>
       </div>
 
       <div v-else class="flex gap-2 justify-center w-full">
         <button class="button button-disabled px-8 py-2 rounded-full flex gap-3" disabled>
           <Loading class="animate-spin" />
-          <div>Flagging</div>
+          <div>{{ $t('Flagging') }}</div>
         </button>
       </div>
     </template>
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import { t, tBackend } from '@/i18n/index.js'
 import { invoke } from '@tauri-apps/api/core'
 import { ref, computed, onMounted } from 'vue'
 import Loading from '~icons/mdi/loading'
@@ -105,11 +106,11 @@ const flagLyrics = async () => {
 
   try {
     await invoke('flag_lyrics', { trackId: props.track.id, flagReason: flagReason.value })
-    toast.success('The lyrics has been flagged successfully!')
+    toast.success(t('The lyrics has been flagged successfully!'))
   } catch (error) {
     isError.value = true
     console.error(error)
-    toast.error(error)
+    toast.error(tBackend(error))
   } finally {
     isFlagging.value = false
     emit('close')

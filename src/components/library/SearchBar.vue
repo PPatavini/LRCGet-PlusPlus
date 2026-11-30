@@ -1,7 +1,7 @@
 <template>
   <div class="flex gap-2 items-center flex-row justify-center my-1 w-full px-2">
     <div class="flex flex-row items-center gap-2">
-      <label for="autosearch" class="group-label">Auto</label>
+      <label for="autosearch" class="group-label">{{ $t('Auto') }}</label>
       <input
         id="autosearch"
         v-model="autoSearch"
@@ -14,7 +14,7 @@
       v-model="searchInput"
       type="text"
       class="bg-neutral-50 border border-neutral-100 focus:border-neutral-200 text-gray-900 outline-none text-sm rounded transition block w-full max-w-2xl p-1.5"
-      placeholder="Search"
+      :placeholder="$t('Search')"
       @keyup.enter="makeSearch"
       @input="handleAutoSearch"
     />

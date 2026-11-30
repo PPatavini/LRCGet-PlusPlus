@@ -1,3 +1,4 @@
+import { t, tBackend } from '@/i18n/index.js'
 import { invoke } from '@tauri-apps/api/core'
 import { ref } from 'vue'
 
@@ -20,7 +21,7 @@ export function useEditLyricsV2Export({ audioSource, saveLyrics, serializedLyric
     }
 
     if (formats.length === 0) {
-      toast.error('Select at least one export format.')
+      toast.error(t('Select at least one export format.'))
       return false
     }
 
@@ -47,22 +48,22 @@ export function useEditLyricsV2Export({ audioSource, saveLyrics, serializedLyric
       if (succeeded.length > 0 && failed.length === 0) {
         toast.success(
           succeeded.length === 1
-            ? `Exported to ${succeeded[0].format} successfully.`
-            : `Exported ${succeeded.length} lyrics targets successfully.`
+            ? t('Exported to {format} successfully.', { format: succeeded[0].format })
+            : t('Exported {count} lyrics targets successfully.', { count: succeeded.length })
         )
         return true
       }
 
       if (succeeded.length > 0) {
-        toast.warning(`Export completed with partial failures.`)
+        toast.warning(t('Export completed with partial failures.'))
         return true
       }
 
-      toast.error(failed.map(result => result.status.message || 'Unknown error').join('; '))
+      toast.error(failed.map(result => tBackend(result.status.message) || t('Unknown error')).join('; '))
       return false
     } catch (error) {
       console.error(error)
-      toast.error(error)
+      toast.error(tBackend(error))
       return false
     } finally {
       isExporting.value = false

@@ -35,7 +35,7 @@
         <div
           ref="menu"
           role="menu"
-          aria-label="Playback speed"
+          :aria-label="$t('Playback speed')"
           class="speed-menu"
           @keydown="handleMenuKeydown"
         >
