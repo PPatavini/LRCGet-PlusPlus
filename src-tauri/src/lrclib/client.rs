@@ -7,11 +7,13 @@ use reqwest::{Method, Response, StatusCode, Url};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
-/// Public identifier of the registered LRCGET client application.
+/// Public identifier of a registered LRCLIB client application.
 ///
 /// According to the LRCLIB API documentation, `Lrclib-App-Id` is not a secret
-/// and is safe to ship in client-side applications.
-pub const LRCLIB_APP_ID: &str = "XrVKboR0WWkjUKWZFHxduclBxCnu4qAXHjLwilNJzP8";
+/// and is safe to ship in client-side applications. LRCGet++ does not reuse
+/// upstream LRCGET's App ID: register an app on lrclib.net and build with
+/// `LRCGETPP_LRCLIB_APP_ID=<id>` to get the higher registered-app rate limits.
+pub const LRCLIB_APP_ID: Option<&str> = option_env!("LRCGETPP_LRCLIB_APP_ID");
 
 const LRCLIB_APP_ID_HEADER: &str = "Lrclib-App-Id";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
@@ -34,7 +36,7 @@ struct Cooldown {
 
 fn user_agent() -> String {
     format!(
-        "LRCGET v{} (https://github.com/tranxuanthang/lrcget)",
+        "LRCGet++ v{} (https://github.com/PPatavini/LRCGet-PlusPlus)",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -64,7 +66,7 @@ fn is_official_instance(lrclib_instance: &str) -> bool {
 
 fn app_id_for_instance(lrclib_instance: &str) -> Option<&'static str> {
     if is_official_instance(lrclib_instance) {
-        Some(LRCLIB_APP_ID)
+        LRCLIB_APP_ID.filter(|id| !id.trim().is_empty())
     } else {
         None
     }
@@ -887,7 +889,7 @@ mod tests {
     fn adds_app_id_only_for_official_instance() {
         assert_eq!(
             app_id_for_instance("https://lrclib.net"),
-            Some(LRCLIB_APP_ID)
+            LRCLIB_APP_ID.filter(|id| !id.trim().is_empty())
         );
         assert_eq!(app_id_for_instance("http://127.0.0.1:1234"), None);
     }

@@ -20,7 +20,7 @@
               New update is available. See what's new and download at
               <span
                 ><a :href="newestReleaseUrl" class="link" target="_blank" @click="downloadUpdate"
-                  >LRCGET GitHub Release Page</a
+                  >LRCGet++ GitHub Release Page</a
                 >!</span
               >
             </div>
@@ -37,7 +37,7 @@
       </div>
 
       <div class="mb-6">
-        <label class="group-label mb-2">Donation</label>
+        <label class="group-label mb-2">Support the original LRCGET author</label>
 
         <div class="text-sm">
           <div class="mb-2">
@@ -82,28 +82,21 @@
       </div>
 
       <div>
-        <label class="group-label mb-2">Home page, contact and support</label>
+        <label class="group-label mb-2">Home page and support</label>
 
         <div class="text-sm">
           <div class="mb-1">
-            Github URL:
-            <a
-              href="https://github.com/tranxuanthang/lrcget"
-              class="link"
-              target="_blank"
-              @click="downloadUpdate"
-              >github.com/tranxuanthang/lrcget</a
+            LRCGet++:
+            <a href="https://github.com/PPatavini/LRCGet-PlusPlus" class="link" target="_blank"
+              >github.com/PPatavini/LRCGet-PlusPlus</a
             >
+            (please report LRCGet++ issues there)
           </div>
 
           <div>
-            Email:
-            <a
-              href="mailto:hoangtudevops@protonmail.com"
-              class="link"
-              target="_blank"
-              @click="downloadUpdate"
-              >hoangtudevops@protonmail.com</a
+            Based on LRCGET by tranxuanthang:
+            <a href="https://github.com/tranxuanthang/lrcget" class="link" target="_blank"
+              >github.com/tranxuanthang/lrcget</a
             >
           </div>
         </div>
@@ -135,7 +128,7 @@ const isUpdateAvailable = computed(() => {
 const isCheckingForUpdate = ref(true)
 
 async function getLatestReleaseInfo() {
-  const repo = 'tranxuanthang/lrcget'
+  const repo = 'PPatavini/LRCGet-PlusPlus'
   const apiUrl = `https://api.github.com/repos/${repo}/releases/latest`
 
   const response = await fetch(apiUrl)

@@ -23,7 +23,17 @@
           </div>
         </div>
 
-        <div class="">
+        <div class="flex gap-2 items-start">
+          <button
+            class="button button-normal px-4 py-1.5 text-xs rounded-full"
+            title="LRCGet++: search this album on LRCLIB, Spotify, Apple Music, TIDAL, Deezer, NetEase, Musixmatch…"
+            @click.stop.prevent="openAlbumLyricsSearch(album)"
+          >
+            <div class="text-sm">
+              <AlbumIcon />
+            </div>
+            <span> Album lyrics search </span>
+          </button>
           <button
             class="button button-normal px-4 py-1.5 text-xs rounded-full"
             @click.stop.prevent="downloadAlbumLyrics"
@@ -77,6 +87,8 @@
 <script setup>
 import ArrowLeft from '~icons/mdi/arrow-left'
 import DownloadMultiple from '~icons/mdi/download-multiple'
+import AlbumIcon from '~icons/mdi/album'
+import { usePlusPlus } from '@/composables/plusplus.js'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { ref, computed, watch, onMounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
@@ -86,6 +98,7 @@ import { useDownloadTrigger } from '@/composables/download-options.js'
 const props = defineProps(['album'])
 const emit = defineEmits(['back', 'playTrack', 'downloadLyrics'])
 
+const { openAlbumLyricsSearch } = usePlusPlus()
 const trackIds = ref([])
 const parentRef = ref(null)
 

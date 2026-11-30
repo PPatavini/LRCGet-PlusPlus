@@ -1,10 +1,10 @@
 [package]
 name = "lrcget"
-version = "2.2.2"
-description = "Utility for mass-downloading LRC synced lyrics for your offline music library."
-authors = ["tranxuanthang"]
+version = "1.0.0"
+description = "LRCGet++: mass-download synced lyrics from LRCLIB and other providers, with Whisper AI sync."
+authors = ["tranxuanthang", "PPatavini"]
 license = "MIT"
-repository = "https://github.com/tranxuanthang/lrcget"
+repository = "https://github.com/PPatavini/LRCGet-PlusPlus"
 edition = "2021"
 rust-version = "1.81"
 
@@ -19,7 +19,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_yaml = "0.9"
 tauri = { version = "2.10.1", features = [ "protocol-asset", "devtools"] }
 globwalk = "0.9.1"
-reqwest = { version = "0.12.7", features = ["json"] }
+reqwest = { version = "0.12.7", features = ["json", "cookies"] }
 lofty = "0.24.0"
 anyhow = "1.0.89"
 fastrand = "2"
@@ -43,6 +43,8 @@ tauri-plugin-os = "2.3.2"
 tauri-plugin-shell = "2.3.5"
 tauri-plugin-dialog = "2.7.0"
 tauri-plugin-clipboard-manager = "2.3.2"
+# LRCGet++: local Whisper (whisper.cpp) for AI lyrics sync
+whisper-rs = "0.16"
 # W3C WebDriver server for agent-driven inspection (debug builds only, see AGENTS.md)
 [target.'cfg(debug_assertions)'.dependencies]
 tauri-plugin-webdriver = "0.2"

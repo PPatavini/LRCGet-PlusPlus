@@ -123,6 +123,22 @@
           <FolderOpen class="flex-none" />
           <span>Show in file manager</span>
         </button>
+        <button
+          class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-neutral-800 hover:bg-hoa-1100 hover:text-white dark:text-neutral-200 dark:hover:bg-hoa-1100"
+          role="menuitem"
+          @click="runFromMenu(openProviderSearch)"
+        >
+          <CloudSearch class="flex-none" />
+          <span>Search all providers…</span>
+        </button>
+        <button
+          class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-neutral-800 hover:bg-hoa-1100 hover:text-white dark:text-neutral-200 dark:hover:bg-hoa-1100"
+          role="menuitem"
+          @click="runFromMenu(openAiSync)"
+        >
+          <Waveform class="flex-none" />
+          <span>AI sync (Whisper)…</span>
+        </button>
       </div>
     </Teleport>
   </div>
@@ -135,6 +151,9 @@ import TextSearch from '~icons/mdi/text-search'
 import PlaylistEdit from '~icons/mdi/playlist-edit'
 import Replay from '~icons/mdi/replay'
 import FolderOpen from '~icons/mdi/folder-open'
+import CloudSearch from '~icons/mdi/cloud-search'
+import Waveform from '~icons/mdi/waveform'
+import { usePlusPlus } from '@/composables/plusplus.js'
 import { humanDuration } from '../../../utils/human-duration.js'
 import { useSearchLyrics } from '../../../composables/search-lyrics.js'
 import { useEditLyricsV2 } from '../../../composables/edit-lyrics-v2.js'
@@ -164,8 +183,8 @@ const goToArtist = () => {
 
 const toast = useToast()
 
-const MENU_WIDTH = 200
-const MENU_HEIGHT = 40
+const MENU_WIDTH = 220
+const MENU_HEIGHT = 110
 const contextMenu = ref(null)
 
 const closeContextMenu = () => {
@@ -198,6 +217,14 @@ const openContextMenu = event => {
   window.addEventListener('blur', closeContextMenu)
   window.addEventListener('resize', closeContextMenu)
   window.addEventListener('wheel', closeContextMenu, true)
+}
+
+const { openProviderSearch, openAiSync } = usePlusPlus()
+
+const runFromMenu = action => {
+  const current = track.value
+  closeContextMenu()
+  if (current) action(current)
 }
 
 const revealInFileManager = async () => {

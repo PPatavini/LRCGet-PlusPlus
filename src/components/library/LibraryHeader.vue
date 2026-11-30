@@ -218,6 +218,12 @@
               <Cog class="text-neutral-800 dark:text-neutral-300" />
               <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold">Settings</span>
             </button>
+            <button v-close-popper class="dropdown-item" @click="openPlusSettings">
+              <TuneVariant class="text-neutral-800 dark:text-neutral-300" />
+              <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold"
+                >Providers &amp; AI sync</span
+              >
+            </button>
             <button v-close-popper class="dropdown-item" @click="$emit('showAbout')">
               <Information class="text-neutral-800 dark:text-neutral-300" />
               <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold">About</span>
@@ -240,6 +246,8 @@ import DotsVertical from '~icons/mdi/dots-vertical'
 import Refresh from '~icons/mdi/refresh'
 import FolderMultiple from '~icons/mdi/folder-multiple'
 import Export from '~icons/mdi/export'
+import TuneVariant from '~icons/mdi/tune-variant'
+import { usePlusPlus } from '@/composables/plusplus.js'
 import CheckboxButton from '@/components/common/CheckboxButton.vue'
 import { useDownloader } from '@/composables/downloader.js'
 import { useExporter } from '@/composables/export.js'
@@ -268,6 +276,7 @@ const submittingExport = ref(false)
 const exportError = ref('')
 
 const { isBuildingQueue } = useDownloadOptions()
+const { openPlusSettings } = usePlusPlus()
 const openDownloadOptions = useDownloadTrigger(() => ({ type: 'library' }))
 
 const openExportOptions = async () => {

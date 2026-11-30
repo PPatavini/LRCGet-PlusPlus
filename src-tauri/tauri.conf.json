@@ -8,7 +8,7 @@
   "bundle": {
     "active": true,
     "category": "Music",
-    "copyright": "",
+    "copyright": "LRCGet++ by PPatavini, based on LRCGET by tranxuanthang (MIT)",
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
@@ -53,12 +53,12 @@
       "signingIdentity": "-"
     },
     "resources": [],
-    "shortDescription": "Utility for mass-downloading LRC synced lyrics for your offline music library.",
+    "shortDescription": "Mass-download synced lyrics from LRCLIB and other providers, with Whisper AI sync.",
     "targets": "all"
   },
-  "productName": "LRCGET",
-  "mainBinaryName": "LRCGET",
-  "identifier": "net.lrclib.lrcget",
+  "productName": "LRCGet++",
+  "mainBinaryName": "LRCGetPlusPlus",
+  "identifier": "io.github.ppatavini.lrcgetplusplus",
   "plugins": {},
   "app": {
     "withGlobalTauri": false,
@@ -70,7 +70,7 @@
         "width": 1024,
         "height": 768,
         "resizable": true,
-        "title": "LRCGET",
+        "title": "LRCGet++",
         "decorations": true,
         "transparent": false,
         "useHttpsScheme": true

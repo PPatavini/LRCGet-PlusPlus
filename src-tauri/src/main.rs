@@ -12,9 +12,13 @@ pub mod lyricsfile;
 pub mod parser;
 pub mod persistent_entities;
 pub mod player;
+pub mod plusplus_commands;
+pub mod providers;
 pub mod scanner;
+pub mod settings_store;
 pub mod state;
 pub mod utils;
+pub mod whisper_sync;
 pub mod word_segmentation;
 
 use lrclib::client::{LrclibError, LrclibErrorKind, RetryPolicy};
@@ -757,7 +761,9 @@ async fn download_lyrics(
     let config = app_handle
         .db(|db| db::get_config(db))
         .map_err(|err| err.to_string())?;
-    let lrclib_response = lrclib::get::request_raw(
+    // LRCGet++: LRCLIB first (rate-limit errors still pause the queue), then the
+    // configured fallback providers / Genius / Whisper when no synced lyrics exist.
+    let lrclib_resolved = match lrclib::get::request_raw(
         &track.title,
         &track.album_name,
         &track.artist_name,
@@ -765,37 +771,61 @@ async fn download_lyrics(
         &config.lrclib_instance,
         RetryPolicy::Batch,
     )
-    .await?;
-    let resolved = resolve_lrclib_lyrics_payload(lrclib_response)?;
+    .await
+    {
+        Ok(raw) => resolve_lrclib_lyrics_payload(raw).ok(),
+        Err(error) if error.kind == LrclibErrorKind::NotFound => None,
+        Err(error) => return Err(error.into()),
+    };
+    let lrclib_complete = lrclib_resolved
+        .as_ref()
+        .is_some_and(|r| r.is_instrumental || !r.synced_lyrics.trim().is_empty());
 
-    let message = if resolved.is_instrumental {
-        "Marked track as instrumental"
-    } else if !resolved.synced_lyrics.is_empty() {
-        "Synced lyrics downloaded"
-    } else if !resolved.plain_lyrics.is_empty() {
-        "Plain lyrics downloaded"
+    let fallback = if lrclib_complete {
+        None
     } else {
-        return Err(DownloadLyricsError::not_found(
-            LRCLIB_TRACK_NOT_FOUND.to_owned(),
-        ));
+        let lrclib_plain = lrclib_resolved
+            .as_ref()
+            .map(|r| r.plain_lyrics.clone())
+            .filter(|p| !p.trim().is_empty());
+        plusplus_commands::bulk_fallback(&app_handle, &track, lrclib_plain).await
     };
 
-    // Build lyricsfile content from the resolved response
-    let lyricsfile_content = if let Some(ref provided) = resolved.provided_lyricsfile {
-        provided.clone()
+    let (lyricsfile_content, message): (String, String) = if let Some(found) = fallback {
+        found
     } else {
-        // Build a lyricsfile from the plain/synced lyrics
-        crate::lyricsfile::build_lyricsfile(
-            &crate::lyricsfile::LyricsfileTrackMetadata::new(
-                &track.title,
-                &track.album_name,
-                &track.artist_name,
-                track.duration,
-            ),
-            Some(&resolved.plain_lyrics),
-            Some(&resolved.synced_lyrics),
-        )
-        .ok_or_else(|| "Failed to build lyricsfile")?
+        let resolved = lrclib_resolved.ok_or_else(|| {
+            DownloadLyricsError::not_found(LRCLIB_TRACK_NOT_FOUND.to_owned())
+        })?;
+        let message = if resolved.is_instrumental {
+            "Marked track as instrumental"
+        } else if !resolved.synced_lyrics.is_empty() {
+            "Synced lyrics downloaded"
+        } else if !resolved.plain_lyrics.is_empty() {
+            "Plain lyrics downloaded"
+        } else {
+            return Err(DownloadLyricsError::not_found(
+                LRCLIB_TRACK_NOT_FOUND.to_owned(),
+            ));
+        };
+
+        // Build lyricsfile content from the resolved response
+        let content = if let Some(ref provided) = resolved.provided_lyricsfile {
+            provided.clone()
+        } else {
+            crate::lyricsfile::build_lyricsfile(
+                &crate::lyricsfile::LyricsfileTrackMetadata::new(
+                    &track.title,
+                    &track.album_name,
+                    &track.artist_name,
+                    track.duration,
+                ),
+                Some(&resolved.plain_lyrics),
+                Some(&resolved.synced_lyrics),
+            )
+            .ok_or_else(|| "Failed to build lyricsfile")?
+        };
+        (content, message.to_owned())
     };
 
     // Upsert the lyricsfile record (handles presence fields automatically)
@@ -817,10 +847,10 @@ async fn download_lyrics(
 
     // Internal save has succeeded: export errors remain part of the success log string.
     Ok(match export_formats {
-        Some(formats) => download_export_message(message, &track, &lyricsfile_content, &formats, || {
+        Some(formats) => download_export_message(&message, &track, &lyricsfile_content, &formats, || {
             embedding_allowed(&app_handle)
         }),
-        None => message.to_owned(),
+        None => message,
     })
 }
 
@@ -1814,6 +1844,23 @@ async fn main() {
             refresh_lrclib_lyricsfile,
             read_text_file,
             segment_words,
+            plusplus_commands::get_plus_settings,
+            plusplus_commands::set_plus_settings,
+            plusplus_commands::list_lyrics_providers,
+            plusplus_commands::provider_search_tracks,
+            plusplus_commands::provider_search_albums,
+            plusplus_commands::provider_match_album,
+            plusplus_commands::provider_fetch_lyrics,
+            plusplus_commands::provider_apply_lyrics,
+            plusplus_commands::save_generated_lyrics,
+            plusplus_commands::tidal_login_start,
+            plusplus_commands::tidal_login_poll,
+            plusplus_commands::tidal_logout,
+            plusplus_commands::whisper_list_models,
+            plusplus_commands::whisper_download_model,
+            plusplus_commands::whisper_delete_model,
+            plusplus_commands::find_plain_lyrics,
+            plusplus_commands::ai_sync_track,
         ])
         .setup(|app| {
             let handle = app.handle();
