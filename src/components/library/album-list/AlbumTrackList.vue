@@ -14,7 +14,8 @@
           </div>
           <div class="flex items-center gap-2">
             <div class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white">
-              {{ album.tracks_count }} tracks
+              {{ $t('{count} tracks', { count: album.tracks_count }) }}
+              <template v-if="album.disc_count > 1"> · {{ $t('{count} discs', { count: album.disc_count }) }}</template>
             </div>
             <div class="border-r border-neutral-300 h-3 flex-none" />
             <div class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white">
@@ -74,6 +75,7 @@
             <TrackItem
               :track-id="virtualRow.key"
               :is-show-track-number="true"
+              :show-disc-number="album.disc_count > 1"
               @play-track="playTrack"
               @download-lyrics="downloadLyrics"
             />

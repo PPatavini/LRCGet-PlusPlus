@@ -160,7 +160,7 @@ Utils: `src/utils/` (parsing, linting), Composables: `composables/edit-lyrics-v2
 - `components/plusplus/PlusSettings.vue`: opened from the header ⋮ menu (**Lyrics providers**). Fallback order (enable + reorder), credentials, TIDAL device login (polls `tidal_login_poll`), Spotify web-player token and developer app, UI language.
 - `components/plusplus/ProviderSearch.vue`: track context menu → **Search all providers…**. Results show duration/title/album `MatchBadge`s, click to preview, Apply calls `provider_apply_lyrics` (optional sidecar export).
 - `components/plusplus/AlbumLyricsSearch.vue`: album page → **Album lyrics search**. *Find album* (`provider_search_albums` → pick an edition → `provider_match_album` with `remoteAlbumId`) or *Track by track* (no album id). Table rows have a candidate dropdown (best + alternatives), match badges and per-row status; *Download selected* applies sequentially and writes the sidecar files.
-- `TrackItem.vue` context menu gained **Search all providers…**; `AlbumTrackList.vue` gained the album search button; `LibraryHeader.vue` gained the settings entry.
+- `TrackItem.vue` context menu gained **Search all providers…**. The `showDiscNumber` prop renders "disc-track" (e.g. `2-03`) for multi-disc albums: `AlbumTrackList` passes it when `album.disc_count > 1`, and the artist view shows it for tracks of multi-disc albums. `AlbumLyricsSearch` sorts rows by disc, then track; `AlbumTrackList.vue` gained the album search button; `LibraryHeader.vue` gained the settings entry.
 
 ## Technical Details
 

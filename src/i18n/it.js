@@ -353,6 +353,8 @@ export default {
   "your album: {count} tracks": "il tuo album: {count} tracce",
   "{count} lines selected": "{count} righe selezionate",
   "{count} tracks": "{count} tracce",
+  "{count} discs": "{count} dischi",
+  "Disc {disc}, track {track}": "Disco {disc}, traccia {track}",
   "{count}+ tracks seen": "{count}+ tracce viste",
   "{done}/{total} tracks updated": "{done}/{total} tracce aggiornate",
   "{provider} lyrics need: {hint}": "I testi di {provider} richiedono: {hint}",

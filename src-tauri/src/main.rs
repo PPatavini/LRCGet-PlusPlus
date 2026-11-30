@@ -460,6 +460,14 @@ async fn scan_library(
     Ok(scan_result)
 }
 
+/// LRCGet++: number of tracks whose disc tag was never read (libraries scanned before 1.1.2).
+#[tauri::command]
+async fn count_tracks_missing_disc_info(app_state: State<'_, AppState>) -> Result<i64, String> {
+    let conn_guard = app_state.db.lock().unwrap();
+    let conn = conn_guard.as_ref().unwrap();
+    db::count_tracks_missing_disc_info(conn).map_err(|err| err.to_string())
+}
+
 #[tauri::command]
 async fn get_tracks(app_state: State<'_, AppState>) -> Result<Vec<PersistentTrack>, String> {
     let conn_guard = app_state.db.lock().unwrap();
@@ -1478,6 +1486,8 @@ async fn play_track(
             album_artist_name,
             image_path: None,
             track_number: None,
+            disc_number: None,
+            disc_total: None,
             duration: resolved_duration,
             instrumental: false,
             lyricsfile: None,
@@ -1802,6 +1812,7 @@ async fn main() {
             uninitialize_library,
             full_scan_library,
             scan_library,
+            count_tracks_missing_disc_info,
             get_tracks,
             get_track_ids,
             get_track,
@@ -2023,6 +2034,8 @@ mod auto_export_tests {
             artist_id: 1,
             image_path: None,
             track_number: None,
+            disc_number: None,
+            disc_total: None,
             txt_lyrics: None,
             lrc_lyrics: None,
             lyricsfile: None,

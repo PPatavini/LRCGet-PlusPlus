@@ -282,6 +282,14 @@ onMounted(async () => {
     await scanLibrary(false)
   } else {
     isLoading.value = false
+    // LRCGet++: read disc numbers of tracks scanned by older versions (one-time).
+    try {
+      if ((await invoke('count_tracks_missing_disc_info')) > 0) {
+        await scanLibrary(true)
+      }
+    } catch (error) {
+      console.error('Disc number backfill failed:', error)
+    }
   }
 })
 

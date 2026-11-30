@@ -132,6 +132,8 @@ trait ServiceAccess {
 
 **Migration v17:** Added `auto_export_enabled` (false), `export_lrc` (true), `export_txt` (false), and `export_embedded` (false) to `config_data`. Shared Download/Export defaults persist through a scoped update, without resetting library data. Ordinary `set_config` leaves these fields untouched.
 
+**Migration v19 (LRCGet++):** Added `disc_number`, `disc_total` and `disc_scanned` to `tracks`, plus index `(album_id, disc_number, track_number)`. The scanner stores the disc tag (TPOS / DISCNUMBER / disk, via lofty `Accessor::disk()`) for new and modified files. Unchanged files are skipped by fingerprint detection, so `scanner::scan::backfill_disc_numbers` reads the disc tag of every track with `disc_scanned = 0` at the end of each scan (once per track). At startup, `Library.vue` calls `count_tracks_missing_disc_info` and runs an incremental scan when needed. Album, artist and export queries order by `COALESCE(disc_number, 1), track_number, title`. `PersistentAlbum.disc_count` is `MAX(disc_number)`. In album matching, the track-number bonus only applies on the same disc.
+
 **Migration v16:** Added SQLite FTS5 virtual tables for full-text search:
 - `tracks_fts` — indexed `title`, `artist_name`, `album_name` (with `track_id` as UNINDEXED key)
 - `albums_fts` — indexed `album_name`, `album_artist_name` (with `album_id` as UNINDEXED key)

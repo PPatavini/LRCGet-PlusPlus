@@ -18,6 +18,9 @@ pub struct TrackMetadata {
     pub album_artist: String,
     pub duration: f64,
     pub track_number: Option<u32>,
+    /// Disc number (TPOS / DISCNUMBER / disk), if tagged.
+    pub disc_number: Option<u32>,
+    pub disc_total: Option<u32>,
 }
 
 /// Lyrics information from external files
@@ -98,6 +101,8 @@ impl TrackMetadata {
 
         let duration = properties.duration().as_secs_f64();
         let track_number = tag.track();
+        let disc_number = tag.disk().filter(|d| *d > 0);
+        let disc_total = tag.disk_total().filter(|d| *d > 0);
 
         Ok(TrackMetadata {
             file_path,
@@ -108,6 +113,8 @@ impl TrackMetadata {
             album_artist,
             duration,
             track_number,
+            disc_number,
+            disc_total,
         })
     }
 }
@@ -155,4 +162,11 @@ pub fn is_instrumental_lyrics(lrc_lyrics: &Option<String>) -> bool {
         }
         None => false,
     }
+}
+
+/// Read only the disc number / total of a file (used to backfill existing libraries).
+pub fn read_disc_info(path: &Path) -> Option<(Option<u32>, Option<u32>)> {
+    let tagged = read_from_path(path).ok()?;
+    let tag = tagged.primary_tag().or_else(|| tagged.first_tag())?;
+    Some((tag.disk().filter(|d| *d > 0), tag.disk_total().filter(|d| *d > 0)))
 }

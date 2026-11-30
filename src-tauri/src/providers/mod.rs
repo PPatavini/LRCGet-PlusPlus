@@ -525,6 +525,7 @@ mod live_tests {
             album: "Hail to the Thief".into(),
             duration: 323.0,
             track_number: Some(9),
+            disc_number: None,
             file_name: "09 There There.flac".into(),
         };
         let best = best_match_lyrics(provider, &ctx, &local)
@@ -701,6 +702,7 @@ mod live_tests {
                 album: "Hail to the Thief".into(),
                 duration: *d,
                 track_number: Some(*n),
+                disc_number: None,
                 file_name: format!("{n:02} {t}.flac"),
             })
             .collect();

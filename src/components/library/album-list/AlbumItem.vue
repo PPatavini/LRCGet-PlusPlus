@@ -11,7 +11,7 @@
           <div
             class="text-sm text-neutral-500 group-hover:text-neutral-500 transition dark:text-neutral-400 dark:group-hover:text-neutral-400"
           >
-            {{ album.tracks_count }} tracks
+            {{ $t('{count} tracks', { count: album.tracks_count }) }}
           </div>
           <div class="border-r border-neutral-300 h-3 flex-none dark:border-neutral-600" />
           <div

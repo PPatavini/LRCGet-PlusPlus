@@ -13,6 +13,8 @@ use std::fs;
 use tauri::{AppHandle, Manager};
 
 static MIGRATIONS_DIR: Dir = include_dir!("$CARGO_MANIFEST_DIR/migrations");
+#[cfg(test)]
+pub static MIGRATIONS_DIR_FOR_TESTS: &Dir = &MIGRATIONS_DIR;
 
 /// Initializes the database connection, creating the .sqlite file if needed, and upgrading the
 /// database if it's out of date.
@@ -312,7 +314,7 @@ pub fn get_track_by_id(id: i64, db: &Connection) -> Result<PersistentTrack> {
       albums.album_artist_name,
       tracks.album_id,
       tracks.duration,
-      tracks.track_number,
+      tracks.track_number, tracks.disc_number, tracks.disc_total,
       albums.image_path,
       lyricsfiles.id AS lyricsfile_id,
       lyricsfiles.lyricsfile,
@@ -341,6 +343,8 @@ pub fn get_track_by_id(id: i64, db: &Connection) -> Result<PersistentTrack> {
             album_id: row.get("album_id")?,
             duration: row.get("duration")?,
             track_number: row.get("track_number")?,
+            disc_number: row.get("disc_number")?,
+            disc_total: row.get("disc_total")?,
             txt_lyrics: None,
             lrc_lyrics: None,
             lyricsfile: row.get("lyricsfile")?,
@@ -638,7 +642,7 @@ pub fn get_tracks(db: &Connection) -> Result<Vec<PersistentTrack>> {
       SELECT
           tracks.id, tracks.file_path, tracks.file_name, tracks.title,
           artists.name AS artist_name, tracks.artist_id,
-          albums.name AS album_name, albums.album_artist_name, tracks.album_id, tracks.duration, tracks.track_number,
+          albums.name AS album_name, albums.album_artist_name, tracks.album_id, tracks.duration, tracks.track_number, tracks.disc_number, tracks.disc_total,
           albums.image_path, lyricsfiles.id AS lyricsfile_id, lyricsfiles.lyricsfile, COALESCE(lyricsfiles.instrumental, 0) AS instrumental
       FROM tracks
       JOIN albums ON tracks.album_id = albums.id
@@ -665,6 +669,8 @@ pub fn get_tracks(db: &Connection) -> Result<Vec<PersistentTrack>> {
             album_id: row.get("album_id")?,
             duration: row.get("duration")?,
             track_number: row.get("track_number")?,
+            disc_number: row.get("disc_number")?,
+            disc_total: row.get("disc_total")?,
             txt_lyrics: None,
             lrc_lyrics: None,
             lyricsfile: row.get("lyricsfile")?,
@@ -832,7 +838,8 @@ pub fn get_search_track_ids(
 pub fn get_albums(db: &Connection) -> Result<Vec<PersistentAlbum>> {
     let mut statement = db.prepare(indoc! {"
       SELECT albums.id, albums.name, albums.album_artist_name AS album_artist_name, albums.album_artist_name,
-          COUNT(tracks.id) AS tracks_count
+          COUNT(tracks.id) AS tracks_count,
+          MAX(COALESCE(tracks.disc_number, 1)) AS disc_count
       FROM albums
       JOIN tracks ON tracks.album_id = albums.id
       GROUP BY albums.id, albums.name, albums.album_artist_name
@@ -849,6 +856,7 @@ pub fn get_albums(db: &Connection) -> Result<Vec<PersistentAlbum>> {
             artist_name: row.get("album_artist_name")?,
             album_artist_name: row.get("album_artist_name")?,
             tracks_count: row.get("tracks_count")?,
+            disc_count: row.get::<_, Option<i64>>("disc_count")?.unwrap_or(1),
         };
 
         albums.push(album);
@@ -863,7 +871,8 @@ pub fn get_album_by_id(id: i64, db: &Connection) -> Result<PersistentAlbum> {
       albums.id,
       albums.name,
       albums.album_artist_name,
-      COUNT(tracks.id) AS tracks_count
+      COUNT(tracks.id) AS tracks_count,
+      MAX(COALESCE(tracks.disc_number, 1)) AS disc_count
     FROM albums
     JOIN tracks ON tracks.album_id = albums.id
     WHERE albums.id = ?
@@ -881,6 +890,7 @@ pub fn get_album_by_id(id: i64, db: &Connection) -> Result<PersistentAlbum> {
             artist_name: row.get("album_artist_name")?,
             album_artist_name: row.get("album_artist_name")?,
             tracks_count: row.get("tracks_count")?,
+            disc_count: row.get::<_, Option<i64>>("disc_count")?.unwrap_or(1),
         })
     })?;
     Ok(row)
@@ -946,6 +956,7 @@ pub fn get_artists(db: &Connection) -> Result<Vec<PersistentArtist>> {
             name: row.get("name")?,
             // albums_count: row.get("albums_count")?,
             tracks_count: row.get("tracks_count")?,
+            disc_count: row.get::<_, Option<i64>>("disc_count")?.unwrap_or(1),
         };
 
         artists.push(artist);
@@ -971,6 +982,7 @@ pub fn get_artist_by_id(id: i64, db: &Connection) -> Result<PersistentArtist> {
             name: row.get("name")?,
             // albums_count: row.get("albums_count")?,
             tracks_count: row.get("tracks_count")?,
+            disc_count: row.get::<_, Option<i64>>("disc_count")?.unwrap_or(1),
         })
     })?;
     Ok(row)
@@ -1032,7 +1044,7 @@ pub fn get_album_tracks(album_id: i64, db: &Connection) -> Result<Vec<Persistent
       albums.album_artist_name,
       tracks.album_id,
       tracks.duration,
-      tracks.track_number,
+      tracks.track_number, tracks.disc_number, tracks.disc_total,
       albums.image_path,
       lyricsfiles.id AS lyricsfile_id,
       lyricsfiles.lyricsfile,
@@ -1042,7 +1054,7 @@ pub fn get_album_tracks(album_id: i64, db: &Connection) -> Result<Vec<Persistent
     JOIN artists ON tracks.artist_id = artists.id
     LEFT JOIN lyricsfiles ON lyricsfiles.track_id = tracks.id
     WHERE tracks.album_id = ?
-    ORDER BY tracks.track_number ASC
+    ORDER BY COALESCE(tracks.disc_number, 1) ASC, tracks.track_number ASC NULLS LAST, tracks.title_lower ASC
   "})?;
     let mut rows = statement.query([album_id])?;
     let mut tracks: Vec<PersistentTrack> = Vec::new();
@@ -1062,6 +1074,8 @@ pub fn get_album_tracks(album_id: i64, db: &Connection) -> Result<Vec<Persistent
             artist_id: row.get("artist_id")?,
             duration: row.get("duration")?,
             track_number: row.get("track_number")?,
+            disc_number: row.get("disc_number")?,
+            disc_total: row.get("disc_total")?,
             txt_lyrics: None,
             lrc_lyrics: None,
             lyricsfile: row.get("lyricsfile")?,
@@ -1099,7 +1113,7 @@ pub fn get_album_track_ids(
     };
 
     let full_query = format!(
-        "{}{} ORDER BY tracks.track_number ASC",
+        "{}{} ORDER BY COALESCE(tracks.disc_number, 1) ASC, tracks.track_number ASC NULLS LAST, tracks.title_lower ASC",
         base_query, lyrics_conditions
     );
 
@@ -1117,14 +1131,14 @@ pub fn get_album_track_ids(
 pub fn get_artist_tracks(artist_id: i64, db: &Connection) -> Result<Vec<PersistentTrack>> {
     let mut statement = db.prepare(indoc! {"
       SELECT tracks.id, tracks.file_path, tracks.file_name, tracks.title, artists.name AS artist_name,
-        tracks.artist_id, albums.name AS album_name, albums.album_artist_name, tracks.album_id, tracks.duration, tracks.track_number,
+        tracks.artist_id, albums.name AS album_name, albums.album_artist_name, tracks.album_id, tracks.duration, tracks.track_number, tracks.disc_number, tracks.disc_total,
         albums.image_path, lyricsfiles.id AS lyricsfile_id, lyricsfiles.lyricsfile, COALESCE(lyricsfiles.instrumental, 0) AS instrumental
       FROM tracks
       JOIN albums ON tracks.album_id = albums.id
       JOIN artists ON tracks.artist_id = artists.id
       LEFT JOIN lyricsfiles ON lyricsfiles.track_id = tracks.id
       WHERE tracks.artist_id = ?
-      ORDER BY albums.name_lower ASC, tracks.track_number ASC
+      ORDER BY albums.name_lower ASC, tracks.album_id ASC, COALESCE(tracks.disc_number, 1) ASC, tracks.track_number ASC
   "})?;
     let mut rows = statement.query([artist_id])?;
     let mut tracks: Vec<PersistentTrack> = Vec::new();
@@ -1144,6 +1158,8 @@ pub fn get_artist_tracks(artist_id: i64, db: &Connection) -> Result<Vec<Persiste
             album_id: row.get("album_id")?,
             duration: row.get("duration")?,
             track_number: row.get("track_number")?,
+            disc_number: row.get("disc_number")?,
+            disc_total: row.get("disc_total")?,
             txt_lyrics: None,
             lrc_lyrics: None,
             lyricsfile: row.get("lyricsfile")?,
@@ -1182,7 +1198,7 @@ pub fn get_artist_track_ids(
     };
 
     let full_query = format!(
-        "{}{} ORDER BY albums.name_lower ASC, tracks.track_number ASC",
+        "{}{} ORDER BY albums.name_lower ASC, tracks.album_id ASC, COALESCE(tracks.disc_number, 1) ASC, tracks.track_number ASC",
         base_query, lyrics_conditions
     );
 
@@ -1488,7 +1504,7 @@ pub fn insert_track_from_metadata_tx(
     use crate::utils::prepare_input;
 
     tx.execute(
-        "INSERT INTO tracks (file_path, file_name, title, title_lower, album_id, artist_id, duration, track_number, file_size, modified_time, content_hash, scan_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO tracks (file_path, file_name, title, title_lower, album_id, artist_id, duration, track_number, disc_number, disc_total, disc_scanned, file_size, modified_time, content_hash, scan_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)",
         params![
             &metadata.file_path,
             &metadata.file_name,
@@ -1498,6 +1514,8 @@ pub fn insert_track_from_metadata_tx(
             artist_id,
             metadata.duration,
             metadata.track_number,
+            metadata.disc_number,
+            metadata.disc_total,
             file_size,
             modified_time,
             content_hash,
@@ -1627,7 +1645,7 @@ pub fn get_track_ids_with_lyrics(db: &Connection) -> Result<Vec<i64>> {
       JOIN lyricsfiles ON lyricsfiles.track_id = tracks.id
       WHERE lyricsfiles.has_plain_lyrics = 1
          OR lyricsfiles.has_synced_lyrics = 1
-      ORDER BY tracks.artist_id ASC, tracks.album_id ASC, tracks.track_number ASC NULLS LAST
+      ORDER BY tracks.artist_id ASC, tracks.album_id ASC, COALESCE(tracks.disc_number, 1) ASC, tracks.track_number ASC NULLS LAST
     "})?;
 
     let mut rows = statement.query([])?;
@@ -1736,7 +1754,7 @@ pub fn find_tracks_by_metadata(
             albums.album_artist_name,
             tracks.album_id,
             tracks.duration,
-            tracks.track_number,
+            tracks.track_number, tracks.disc_number, tracks.disc_total,
             albums.image_path,
             lyricsfiles.id AS lyricsfile_id,
             lyricsfiles.lyricsfile,
@@ -1774,6 +1792,8 @@ pub fn find_tracks_by_metadata(
             album_id: row.get("album_id")?,
             duration: row.get("duration")?,
             track_number: row.get("track_number")?,
+            disc_number: row.get("disc_number")?,
+            disc_total: row.get("disc_total")?,
             txt_lyrics: None,
             lrc_lyrics: None,
             lyricsfile: row.get("lyricsfile")?,
@@ -1937,5 +1957,128 @@ mod export_preferences_tests {
         assert!(config.export_txt && config.export_embedded);
         assert_eq!(config.lrclib_instance, "https://other.test");
         assert_eq!(config.volume, 0.6);
+    }
+}
+
+/// Tracks whose disc tag has not been read yet (libraries scanned before disc support).
+pub fn get_tracks_missing_disc_info(db: &Connection) -> Result<Vec<(i64, String)>> {
+    let mut statement = db.prepare("SELECT id, file_path FROM tracks WHERE disc_scanned = 0")?;
+    let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+    Ok(rows.collect::<std::result::Result<Vec<_>, _>>()?)
+}
+
+pub fn count_tracks_missing_disc_info(db: &Connection) -> Result<i64> {
+    Ok(db.query_row("SELECT COUNT(*) FROM tracks WHERE disc_scanned = 0", [], |row| row.get(0))?)
+}
+
+pub fn set_track_disc_info_tx(
+    id: i64,
+    disc_number: Option<u32>,
+    disc_total: Option<u32>,
+    tx: &rusqlite::Transaction,
+) -> Result<()> {
+    tx.execute(
+        "UPDATE tracks SET disc_number = ?, disc_total = ?, disc_scanned = 1 WHERE id = ?",
+        params![disc_number, disc_total, id],
+    )?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod disc_number_tests {
+    use super::*;
+
+    fn db() -> Connection {
+        let mut conn = Connection::open_in_memory().unwrap();
+        Migrations::from_directory(&MIGRATIONS_DIR)
+            .unwrap()
+            .to_latest(&mut conn)
+            .unwrap();
+        conn
+    }
+
+    fn insert(conn: &Connection, title: &str, track: i64, disc: Option<i64>) -> i64 {
+        conn.execute(
+            "INSERT INTO tracks (file_path, file_name, title, title_lower, album_id, artist_id, duration, track_number, disc_number, disc_scanned)
+             VALUES (?, ?, ?, ?, 1, 1, 100, ?, ?, 1)",
+            params![format!("/m/{title}.flac"), format!("{title}.flac"), title, title.to_lowercase(), track, disc],
+        )
+        .unwrap();
+        conn.last_insert_rowid()
+    }
+
+    #[test]
+    fn album_tracks_are_ordered_by_disc_then_track() {
+        let conn = db();
+        conn.execute("INSERT INTO artists (id, name, name_lower) VALUES (1, 'A', 'a')", []).unwrap();
+        conn.execute(
+            "INSERT INTO albums (id, name, name_lower, album_artist_name, album_artist_name_lower) VALUES (1, 'Double', 'double', 'A', 'a')",
+            [],
+        )
+        .unwrap();
+        let d2t1 = insert(&conn, "Disc2 Track1", 1, Some(2));
+        let d1t2 = insert(&conn, "Disc1 Track2", 2, Some(1));
+        let d2t2 = insert(&conn, "Disc2 Track2", 2, Some(2));
+        let d1t1 = insert(&conn, "Disc1 Track1", 1, Some(1));
+
+        let ids = get_album_track_ids(1, false, false, &conn).unwrap();
+        assert_eq!(ids, vec![d1t1, d1t2, d2t1, d2t2]);
+        let titles: Vec<String> = get_album_tracks(1, &conn).unwrap().into_iter().map(|t| t.title).collect();
+        assert_eq!(titles, vec!["Disc1 Track1", "Disc1 Track2", "Disc2 Track1", "Disc2 Track2"]);
+        let album = get_album_by_id(1, &conn).unwrap();
+        assert_eq!(album.disc_count, 2);
+        assert_eq!(get_track_by_id(d2t2, &conn).unwrap().disc_number, Some(2));
+    }
+
+    #[test]
+    fn untagged_tracks_count_as_disc_one_and_are_backfilled_once() {
+        let conn = db();
+        conn.execute("INSERT INTO artists (id, name, name_lower) VALUES (1, 'A', 'a')", []).unwrap();
+        conn.execute(
+            "INSERT INTO albums (id, name, name_lower, album_artist_name, album_artist_name_lower) VALUES (1, 'X', 'x', 'A', 'a')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO tracks (file_path, file_name, title, title_lower, album_id, artist_id, duration, track_number)
+             VALUES ('/m/x.flac', 'x.flac', 'x', 'x', 1, 1, 100, 1)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(count_tracks_missing_disc_info(&conn).unwrap(), 1);
+        let mut conn = conn;
+        let tx = conn.transaction().unwrap();
+        set_track_disc_info_tx(1, Some(3), Some(3), &tx).unwrap();
+        tx.commit().unwrap();
+        assert_eq!(count_tracks_missing_disc_info(&conn).unwrap(), 0);
+    }
+}
+
+#[cfg(test)]
+mod disc_live_tests {
+    use super::*;
+
+    /// LRCGETPP_DB_COPY=<copy of a real db.sqlite3> cargo test live_disc_backfill -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn live_disc_backfill() {
+        let Ok(path) = std::env::var("LRCGETPP_DB_COPY") else { return };
+        let mut conn = Connection::open(path).unwrap();
+        Migrations::from_directory(&MIGRATIONS_DIR).unwrap().to_latest(&mut conn).unwrap();
+        println!("missing before: {}", count_tracks_missing_disc_info(&conn).unwrap());
+        let n = crate::scanner::scan::backfill_disc_numbers(&mut conn, &|_| {}).unwrap();
+        println!("backfilled: {n}, missing after: {}", count_tracks_missing_disc_info(&conn).unwrap());
+        let mut stmt = conn
+            .prepare("SELECT album_id, MAX(disc_number) FROM tracks GROUP BY album_id HAVING MAX(disc_number) > 1 LIMIT 3")
+            .unwrap();
+        let albums: Vec<(i64, i64)> = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(|r| r.unwrap()).collect();
+        println!("multi-disc albums: {}", albums.len());
+        for (album_id, discs) in albums {
+            let album = get_album_by_id(album_id, &conn).unwrap();
+            println!("== {} ({} discs, disc_count={})", album.name, discs, album.disc_count);
+            for t in get_album_tracks(album_id, &conn).unwrap().iter().take(40) {
+                println!("   {}-{:02}  {}", t.disc_number.unwrap_or(0), t.track_number.unwrap_or(0), t.title);
+            }
+        }
     }
 }

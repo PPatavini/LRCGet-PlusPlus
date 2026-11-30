@@ -17,7 +17,7 @@
           </div>
           <div class="flex items-center gap-2">
             <div class="text-sm text-neutral-800 group-hover:text-neutral-800 transition dark:text-white">
-              {{ artist.tracks_count }} tracks
+              {{ $t('{count} tracks', { count: artist.tracks_count }) }}
             </div>
           </div>
         </div>
@@ -63,6 +63,7 @@
             <TrackItem
               :track-id="virtualRow.key"
               :is-show-track-number="true"
+              :show-disc-number="true"
               @play-track="playTrack"
               @download-lyrics="downloadLyrics"
             />

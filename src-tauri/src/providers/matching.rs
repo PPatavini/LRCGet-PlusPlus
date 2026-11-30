@@ -21,6 +21,8 @@ pub struct LocalTrackRef {
     pub album: String,
     pub duration: f64,
     pub track_number: Option<i64>,
+    #[serde(default)]
+    pub disc_number: Option<i64>,
     pub file_name: String,
 }
 
@@ -144,8 +146,15 @@ pub fn score(local: &LocalTrackRef, candidate: &TrackCandidate, album_hint: Opti
         }
         _ => None,
     };
+    // Same track number only counts on the same disc (multi-disc albums repeat 1, 2, 3...).
+    let same_disc = match (local.disc_number, candidate.disc_number) {
+        (Some(a), Some(b)) => a == b as i64,
+        (None, Some(b)) => b <= 1,
+        (Some(a), None) => a <= 1,
+        (None, None) => true,
+    };
     let track_number_bonus = match (local.track_number, candidate.track_number) {
-        (Some(a), Some(b)) if a == b as i64 => 5.0,
+        (Some(a), Some(b)) if a == b as i64 && same_disc => 5.0,
         _ => 0.0,
     };
 
@@ -160,7 +169,8 @@ pub fn score(local: &LocalTrackRef, candidate: &TrackCandidate, album_hint: Opti
         weighted += a * 0.1;
         weights += 0.1;
     }
-    let overall = (weighted / weights + track_number_bonus).min(100.0);
+    // 95% from the similarity signals, 5% from a matching track number (same disc).
+    let overall = ((weighted / weights) * 0.95 + track_number_bonus).min(100.0);
 
     ScoredCandidate {
         candidate: candidate.clone(),
@@ -223,6 +233,7 @@ mod tests {
             album: "Hail to the Thief".into(),
             duration,
             track_number: n,
+            disc_number: None,
             file_name: format!("{title}.flac"),
         }
     }
@@ -287,6 +298,17 @@ mod tests {
         ];
         let assignment = assign_unique(&locals, &candidates, Some("Hail to the Thief (Bonus Tracks)"));
         assert_eq!(assignment, vec![Some(1), Some(0)]);
+    }
+
+    #[test]
+    fn track_number_bonus_requires_same_disc() {
+        let mut l = local("Song", 200.0, Some(1));
+        l.disc_number = Some(2);
+        let mut on_disc_1 = cand("d1", "Song", 200.0, Some(1));
+        on_disc_1.disc_number = Some(1);
+        let mut on_disc_2 = cand("d2", "Song", 200.0, Some(1));
+        on_disc_2.disc_number = Some(2);
+        assert!(score(&l, &on_disc_2, None).overall > score(&l, &on_disc_1, None).overall);
     }
 
     #[test]

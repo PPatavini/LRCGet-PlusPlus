@@ -109,6 +109,9 @@ pub fn scan_library(
     progress_callback(ScanProgress::updating());
     let deleted = db::delete_unprocessed_tracks(conn)?;
 
+    // Phase 4 (LRCGet++): read disc numbers of tracks scanned before disc support.
+    backfill_disc_numbers(conn, progress_callback)?;
+
     // Mark as initialized after first successful scan
     if is_initial_scan {
         db::set_init(true, conn)?;
@@ -324,4 +327,90 @@ fn insert_new_track(
     }
 
     Ok(())
+}
+
+/// Read the disc tag of tracks that unchanged-file detection skipped. Runs once
+/// per track (`disc_scanned`), so later scans are not slowed down.
+pub fn backfill_disc_numbers(conn: &mut Connection, progress_callback: &dyn Fn(ScanProgress)) -> Result<usize> {
+    let missing = db::get_tracks_missing_disc_info(conn)?;
+    if missing.is_empty() {
+        return Ok(0);
+    }
+    let total = missing.len();
+    let mut done = 0;
+    for chunk in missing.chunks(200) {
+        let infos: Vec<(i64, Option<u32>, Option<u32>)> = chunk
+            .iter()
+            .map(|(id, path)| {
+                let (disc, disc_total) =
+                    crate::scanner::metadata::read_disc_info(std::path::Path::new(path)).unwrap_or((None, None));
+                (*id, disc, disc_total)
+            })
+            .collect();
+        let tx = conn.transaction()?;
+        for (id, disc, disc_total) in infos {
+            db::set_track_disc_info_tx(id, disc, disc_total, &tx)?;
+        }
+        tx.commit()?;
+        done += chunk.len();
+        progress_callback(ScanProgress::processing(done, total));
+    }
+    Ok(total)
+}
+
+#[cfg(test)]
+mod disc_e2e_tests {
+    use super::*;
+    use lofty::config::WriteOptions;
+    use lofty::file::TaggedFileExt;
+    use lofty::tag::{Accessor, TagExt};
+
+    /// DISC_E2E_SAMPLE=<any tagged mp3/flac> cargo test live_multi_disc_scan -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn live_multi_disc_scan() {
+        let Ok(sample) = std::env::var("DISC_E2E_SAMPLE") else { return };
+        let dir = std::env::temp_dir().join(format!("lrcgetpp-disc-e2e-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ext = std::path::Path::new(&sample).extension().unwrap().to_str().unwrap().to_owned();
+        // (file name, title, disc, track) — names sort so that track-only ordering would interleave discs
+        for (name, title, disc, track) in [
+            ("a", "Disc2 Track1", 2u32, 1u32),
+            ("b", "Disc1 Track2", 1, 2),
+            ("c", "Disc2 Track2", 2, 2),
+            ("d", "Disc1 Track1", 1, 1),
+        ] {
+            let path = dir.join(format!("{name}.{ext}"));
+            std::fs::copy(&sample, &path).unwrap();
+            let mut tagged = lofty::read_from_path(&path).unwrap();
+            let tag = match tagged.primary_tag_mut() {
+                Some(tag) => tag,
+                None => tagged.first_tag_mut().unwrap(),
+            };
+            tag.set_title(title.to_owned());
+            tag.set_album("Double Album".to_owned());
+            tag.set_artist("Tester".to_owned());
+            tag.set_disk(disc);
+            tag.set_disk_total(2);
+            tag.set_track(track);
+            tag.save_to_path(&path, WriteOptions::default()).unwrap();
+        }
+
+        let mut conn = Connection::open_in_memory().unwrap();
+        rusqlite_migration::Migrations::from_directory(&crate::db::MIGRATIONS_DIR_FOR_TESTS)
+            .unwrap()
+            .to_latest(&mut conn)
+            .unwrap();
+        let result = scan_library(&[dir.to_string_lossy().into_owned()], &mut conn, &|_| {}, DetectionMethod::Hash).unwrap();
+        println!("scanned: {} added", result.added);
+        let album_id: i64 = conn.query_row("SELECT id FROM albums WHERE name = 'Double Album'", [], |r| r.get(0)).unwrap();
+        let tracks = db::get_album_tracks(album_id, &conn).unwrap();
+        for t in &tracks {
+            println!("   {}-{:02} {}  (disc_total {:?})", t.disc_number.unwrap_or(0), t.track_number.unwrap_or(0), t.title, t.disc_total);
+        }
+        let titles: Vec<&str> = tracks.iter().map(|t| t.title.as_str()).collect();
+        assert_eq!(titles, vec!["Disc1 Track1", "Disc1 Track2", "Disc2 Track1", "Disc2 Track2"]);
+        assert_eq!(db::get_album_by_id(album_id, &conn).unwrap().disc_count, 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

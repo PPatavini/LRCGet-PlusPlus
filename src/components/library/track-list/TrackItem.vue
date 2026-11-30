@@ -12,8 +12,8 @@
       v-if="isShowTrackNumber"
       class="flex-none w-[5%] flex items-center justify-end p-1 pr-2 text-xs text-neutral-800/70 dark:text-neutral-200 font-bold"
     >
-      <div v-if="track && track.track_number">
-        {{ track.track_number }}
+      <div v-if="track && track.track_number" :title="track.disc_number ? $t('Disc {disc}, track {track}', { disc: track.disc_number, track: track.track_number }) : ''">
+        {{ trackNumberLabel }}
       </div>
       <div v-else>--</div>
     </div>
@@ -235,7 +235,17 @@ const revealInFileManager = async () => {
 
 const { searchLyrics } = useSearchLyrics()
 const { editLyricsV2, editingAudioSource } = useEditLyricsV2()
-const props = defineProps(['trackId', 'isShowTrackNumber'])
+const props = defineProps(['trackId', 'isShowTrackNumber', 'showDiscNumber'])
+
+// Multi-disc albums: "2-03" so repeated track numbers stay readable.
+const trackNumberLabel = computed(() => {
+  const t = track.value
+  if (!t?.track_number) return ''
+  if (props.showDiscNumber && t.disc_number && (t.disc_number > 1 || (t.disc_total ?? 0) > 1)) {
+    return `${t.disc_number}-${String(t.track_number).padStart(2, '0')}`
+  }
+  return String(t.track_number)
+})
 const track = ref(null)
 
 const isPlaying = computed(() => {

@@ -1,6 +1,6 @@
 [package]
 name = "lrcget"
-version = "1.1.1-alpha"
+version = "1.1.2-alpha"
 description = "LRCGet++: mass-download synced lyrics from LRCLIB and other providers."
 authors = ["tranxuanthang", "PPatavini"]
 license = "MIT"

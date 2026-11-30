@@ -60,6 +60,7 @@ fn local_ref(track: &PersistentTrack) -> LocalTrackRef {
         album: track.album_name.clone(),
         duration: track.duration,
         track_number: track.track_number,
+        disc_number: track.disc_number,
         file_name: track.file_name.clone(),
     }
 }
@@ -106,6 +107,7 @@ pub async fn provider_search_tracks(
         album: album.clone(),
         duration: duration.unwrap_or(0.0),
         track_number: None,
+        disc_number: None,
         file_name: String::new(),
     };
     Ok(matching::rank(&reference, &candidates, Some(album.as_str())))

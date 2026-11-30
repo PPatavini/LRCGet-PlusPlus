@@ -15,6 +15,8 @@ pub struct PlayableTrack {
     pub album_artist_name: Option<String>,
     pub image_path: Option<String>,
     pub track_number: Option<i64>,
+    pub disc_number: Option<i64>,
+    pub disc_total: Option<i64>,
     pub duration: f64,
     pub instrumental: bool,
     pub lyricsfile: Option<String>,
@@ -33,6 +35,8 @@ impl From<PersistentTrack> for PlayableTrack {
             album_artist_name: track.album_artist_name,
             image_path: track.image_path,
             track_number: track.track_number,
+            disc_number: track.disc_number,
+            disc_total: track.disc_total,
             duration: track.duration,
             instrumental: track.instrumental,
             lyricsfile: track.lyricsfile,
@@ -54,6 +58,8 @@ pub struct PersistentTrack {
     pub artist_id: i64,
     pub image_path: Option<String>,
     pub track_number: Option<i64>,
+    pub disc_number: Option<i64>,
+    pub disc_total: Option<i64>,
     pub txt_lyrics: Option<String>,
     pub lrc_lyrics: Option<String>,
     pub lyricsfile: Option<String>,
@@ -70,6 +76,8 @@ pub struct PersistentAlbum {
     pub artist_name: String,
     pub album_artist_name: Option<String>,
     pub tracks_count: i64,
+    /// Highest disc number among the album's tracks (1 for single-disc albums).
+    pub disc_count: i64,
 }
 
 #[derive(Serialize)]
@@ -78,6 +86,8 @@ pub struct PersistentArtist {
     pub name: String,
     // pub albums_count: i64,
     pub tracks_count: i64,
+    /// Highest disc number among the album's tracks (1 for single-disc albums).
+    pub disc_count: i64,
 }
 
 #[derive(Serialize)]

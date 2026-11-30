@@ -112,7 +112,7 @@
               class="border-t border-neutral-100 dark:border-neutral-700 align-top"
             >
               <td class="p-1"><input v-model="row.selected" type="checkbox" :disabled="!row.choice" /></td>
-              <td class="p-1 text-right text-neutral-500">{{ row.local.trackNumber ?? '–' }}</td>
+              <td class="p-1 text-right text-neutral-500">{{ trackLabel(row.local) }}</td>
               <td class="p-1">
                 <div class="font-bold text-neutral-800 dark:text-neutral-200">{{ row.local.title }}</div>
                 <div class="text-[0.65rem] text-neutral-500 truncate max-w-[16rem]" :title="row.local.fileName">{{ row.local.fileName }}</div>
@@ -204,6 +204,14 @@ const selectedProvider = computed(() => providers.value.find(p => p.id === provi
 const selectedCount = computed(() => rows.value.filter(r => r.selected && r.choice).length)
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every(r => r.selected || !r.choice))
 
+const multiDisc = computed(() => rows.value.some(r => (r.local.discNumber ?? 1) > 1))
+const trackLabel = local => {
+  if (local.trackNumber === null || local.trackNumber === undefined) return '–'
+  return multiDisc.value && local.discNumber
+    ? `${local.discNumber}-${String(local.trackNumber).padStart(2, '0')}`
+    : String(local.trackNumber)
+}
+
 const chosen = row => row.options.find(o => o.candidate.id === row.choice) || null
 
 const toggleAll = () => {
@@ -258,7 +266,11 @@ const runMatch = async remoteAlbum => {
         message: '',
       }
     })
-    rows.value.sort((a, b) => (a.local.trackNumber ?? 999) - (b.local.trackNumber ?? 999))
+    rows.value.sort(
+      (a, b) =>
+        (a.local.discNumber ?? 1) - (b.local.discNumber ?? 1) ||
+        (a.local.trackNumber ?? 999) - (b.local.trackNumber ?? 999)
+    )
   } catch (e) {
     error.value = handleProviderError(e)
   } finally {
