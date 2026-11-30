@@ -165,20 +165,25 @@ const doSearch = async () => {
   }
 }
 
+let previewSeq = 0
 const doPreview = async r => {
+  const seq = ++previewSeq
   previewId.value = r.candidate.id
   preview.value = {}
   previewLoading.value = true
   try {
-    preview.value = await invoke('provider_fetch_lyrics', {
+    const lyrics = await invoke('provider_fetch_lyrics', {
       provider: r.candidate.provider,
       candidateId: r.candidate.id,
     })
+    if (seq === previewSeq) preview.value = lyrics
   } catch (e) {
-    preview.value = null
-    error.value = String(e)
+    if (seq === previewSeq) {
+      preview.value = null
+      error.value = String(e)
+    }
   } finally {
-    previewLoading.value = false
+    if (seq === previewSeq) previewLoading.value = false
   }
 }
 

@@ -35,12 +35,12 @@ pub async fn send_json(provider: &str, request: reqwest::RequestBuilder) -> Resu
     let response = request
         .send()
         .await
-        .map_err(|e| anyhow!("{provider}: network error: {e}"))?;
+        .map_err(|e| anyhow!("{provider}: network error: {}", e.without_url()))?;
     let status = response.status();
     let text = response
         .text()
         .await
-        .map_err(|e| anyhow!("{provider}: failed to read response: {e}"))?;
+        .map_err(|e| anyhow!("{provider}: failed to read response: {}", e.without_url()))?;
     if !status.is_success() {
         let preview: String = text.chars().take(200).collect();
         return Err(HttpStatusError {

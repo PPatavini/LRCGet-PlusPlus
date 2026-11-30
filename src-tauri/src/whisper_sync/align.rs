@@ -169,15 +169,35 @@ pub fn align_lyrics(plain_lyrics: &str, words: &[RecognizedWord], duration_ms: i
         position_in_line[ti] = line_token_count[li];
         line_token_count[li] += 1;
     }
+    // Recognized-token index of the last anchor seen so far (end of previous lines).
+    let mut last_anchor_ri: Option<usize> = None;
     for (ti, mapped) in mapping.iter().enumerate() {
         let Some(ri) = mapped else { continue };
+        let ri = *ri;
         let li = token_line[ti];
-        let (start, end) = rec_times[*ri];
+        let (start, end) = rec_times[ri];
         if line_start[li].is_none() {
-            let back = position_in_line[ti] as i64 * WORD_MS;
-            line_start[li] = Some((start - back).max(0));
+            let pos = position_in_line[ti];
+            let mut estimate = start - pos as i64 * WORD_MS;
+            if pos > 0 {
+                // The line's first words were misheard ("Twing-Kal" for "Twinkle"):
+                // their recognized tokens sit right before the anchor. Use the
+                // earliest of them inside a plausible window, never crossing the
+                // previous anchor.
+                let window_start = start - pos as i64 * WORD_MS * 4;
+                let floor = last_anchor_ri.map_or(0, |a| a + 1);
+                let mut k = ri;
+                while k > floor && rec_times[k - 1].0 >= window_start && ri - (k - 1) <= pos * 2 + 1 {
+                    k -= 1;
+                }
+                if k < ri {
+                    estimate = rec_times[k].0;
+                }
+            }
+            line_start[li] = Some(estimate.max(0));
         }
         line_end[li] = Some(end);
+        last_anchor_ri = Some(ri);
     }
 
     // Keep anchors monotonic: drop anchors that go backwards (misalignments).
@@ -216,6 +236,9 @@ pub fn align_lyrics(plain_lyrics: &str, words: &[RecognizedWord], duration_ms: i
             .and_then(|n| times[n])
             .unwrap_or(duration_ms.max(t0 + 1000));
         let weights: Vec<usize> = (gap_start..gap_end).map(|g| line_token_count[text_lines[g]]).collect();
+        // Next anchor earlier than the previous line's end: spread the gap lines over a
+        // minimal span instead of stacking them all on `t0`.
+        let t1 = t1.max(t0 + 400 * (gap_end - gap_start) as i64);
         let total: usize = weights.iter().sum::<usize>() + 1;
         let mut acc = 0usize;
         for (offset, g) in (gap_start..gap_end).enumerate() {

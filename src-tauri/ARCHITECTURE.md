@@ -20,6 +20,40 @@
 
 **Word Segmentation Command:** `segment_words(text)` in `main.rs` uses Charabia's segmenter (`Segment::segment_str`) and then applies language-agnostic post-processing: segments containing at least one letter/number are kept as tokens, while separator-only segments (spaces/punctuation/symbols) are merged into adjacent tokens.
 
+## LRCGet++ additions
+
+**Modules:**
+| Module | Purpose |
+|--------|---------|
+| `providers/` | Multi-provider lyrics. `mod.rs` defines `ProviderId`, `TrackCandidate`, `AlbumCandidate`, `FetchedLyrics`, `ProviderContext` and dispatches `search_tracks` / `search_albums` / `album_tracks` / `fetch_lyrics`, plus `album_match` and `best_match_lyrics`. One file per provider (`lrclib_provider`, `musixmatch`, `netease`, `genius`, `deezer`, `spotify`, `apple`, `tidal`); `http.rs` holds the shared client and JSON helpers. |
+| `providers/matching.rs` | Title similarity (Levenshtein, ignores remaster/feat. noise), duration match (100% within ±1 s → 0% at ±15 s), weighted overall score, greedy one-to-one assignment (`assign_unique`) for album tracklists. |
+| `settings_store.rs` | `PlusSettings` JSON document stored in table `plusplus_settings` (migration 18): fallback provider order, credentials, TIDAL tokens, Whisper options. Unknown/missing fields fall back to defaults. |
+| `whisper_sync/` | `audio.rs` decodes to 16 kHz mono (symphonia + simple resampler). `mod.rs` downloads ggml models from the whisper.cpp HF repo into `app_data_dir/whisper-models` and runs whisper-rs with `max_len=1` + token timestamps (one word per segment). `align.rs` aligns plain lyrics to recognized words (Needleman–Wunsch with fuzzy token similarity), interpolates unanchored lines and emits LRC. |
+| `plusplus_commands.rs` | Tauri commands for the above, plus `bulk_fallback` used by `download_lyrics`. |
+
+**Album matching (`providers::album_match`):** with a provider album id, the provider tracklist is assigned one-to-one to the local album tracks; tracks without a confident match (< 70) are then searched individually using the album name as a hint. Without an album id (Musixmatch, Genius, or "track by track"), every track is searched individually. LRCLIB "albums" are search results grouped by exact album name, which makes disambiguated uploads ("… (Bonus Tracks)") selectable.
+
+**Bulk download flow (`download_lyrics`):** LRCLIB `/api/get` first. LRCLIB errors other than NotFound are still returned as `DownloadLyricsError`, so the queue still pauses on rate limits. When LRCLIB has no synced lyrics, `bulk_fallback` tries `fallback_providers` in order (strict: title ≥ 80%, duration ≥ 80%), then optionally Genius for plain lyrics, then optionally Whisper (`auto_ai_sync`, accepted only when ≥ 35% of words matched). If no provider improves on it, LRCLIB's plain result is kept.
+
+**Saving:** `provider_apply_lyrics` / `save_generated_lyrics` build a lyricsfile (or keep LRCLIB's lyricsfile), upsert it for the track, emit `reload-track-id`, and optionally export TXT then LRC sidecars named after the audio file (so synced lyrics leave a `.lrc`, plain-only lyrics a `.txt`), plus embedded lyrics when `export_embedded` and `try_embed_lyrics` are both enabled.
+
+**LRCLIB identity:** User-Agent `LRCGet++ v<version> (repo URL)`. The upstream App ID is not reused; `LRCLIB_APP_ID` comes from the compile-time env `LRCGETPP_LRCLIB_APP_ID` (optional).
+
+**Whisper details (verified end-to-end on a synthetic track with known line onsets):**
+- Whisper never provides lyrics text: its words are only a timing reference, and the LRC contains only the user's plain lyrics lines.
+- Word onsets come from whisper.cpp **DTW token timestamps** (model preset from the file name), minus 250 ms. The default segment timestamps glue a word to the end of the previous one, which made lines start up to 3 s too early.
+- The language comes from the settings, otherwise it is **detected from the lyrics text** (`whatlang`). Audio language detection on songs produced garbage in other scripts.
+- There is **no lyrics initial prompt**, because Whisper echoed the prompt over instrumental parts. Runs of 3 or more words collapsed onto one timestamp are dropped as hallucinations.
+- If a line's first words were misheard, its start is taken from the unmatched recognized tokens right before the first anchored word, inside a bounded window.
+- Do not use whisper-rs 0.16's `set_abort_callback_safe`: it registers the trampoline with the wrong closure type, which is undefined behaviour and randomly aborts with error -6.
+- Measured on an i7-13620H for 46 s of audio: base 2.2 s, small-q5_1 6.5 s. Every line was within 0.4 s of the true onset with small; with base, 7 of 8 lines were within 0.15 s.
+
+**Build note:** `whisper-rs-sys` generates bindings with bindgen, so building needs libclang (`LIBCLANG_PATH`) and CMake (MSVC on Windows). `src-tauri/.cargo/config.toml` sets the whisper.cpp CPU baseline (AVX2/FMA/F16C instead of `GGML_NATIVE`) and the MSVC Release flags. The `cmake` crate otherwise drops `/O2`, which made whisper.cpp about 10x slower.
+
+**New commands:** `get_plus_settings`, `set_plus_settings`, `list_lyrics_providers`, `provider_search_tracks`, `provider_search_albums`, `provider_match_album` (emits `album-match-progress {done,total}`), `provider_fetch_lyrics`, `provider_apply_lyrics`, `save_generated_lyrics`, `tidal_login_start`, `tidal_login_poll`, `tidal_logout`, `whisper_list_models`, `whisper_download_model` (emits `whisper-download-progress {modelId,downloaded,total}`), `whisper_delete_model`, `find_plain_lyrics`, `ai_sync_track` (emits `whisper-sync-progress {trackId,stage,percent}`).
+
+**Tests:** unit tests sit next to each module. Live network smoke tests: `cargo test live_ -- --ignored --nocapture --test-threads=1` (Musixmatch needs `MXM_USER_TOKEN`).
+
 ## Project Structure
 
 ```

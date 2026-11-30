@@ -1,0 +1,14 @@
+[env]
+# LRCGet++: whisper.cpp CPU baseline for distributable builds. GGML_NATIVE would
+# tune for the build machine (and with MSVC it ended up without AVX2 at all).
+# AVX2/FMA/F16C are available on Intel Haswell (2013+) and AMD Ryzen / Excavator CPUs.
+GGML_NATIVE = "OFF"
+GGML_AVX = "ON"
+GGML_AVX2 = "ON"
+GGML_FMA = "ON"
+GGML_F16C = "ON"
+# The `cmake` crate fills CMAKE_<LANG>_FLAGS_RELEASE with MSVC flags that lack
+# /O2, so whisper.cpp was built unoptimized (~10x slower). Windows/MSVC only:
+# LRCGet++ release builds target Windows.
+CMAKE_C_FLAGS_RELEASE = "-nologo -MD -O2 -Ob2 -DNDEBUG -W0"
+CMAKE_CXX_FLAGS_RELEASE = "-nologo -MD -O2 -Ob2 -DNDEBUG -W0 -EHsc"

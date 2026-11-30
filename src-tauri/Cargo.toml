@@ -45,6 +45,7 @@ tauri-plugin-dialog = "2.7.0"
 tauri-plugin-clipboard-manager = "2.3.2"
 # LRCGet++: local Whisper (whisper.cpp) for AI lyrics sync
 whisper-rs = "0.16"
+whatlang = "0.18"
 # W3C WebDriver server for agent-driven inspection (debug builds only, see AGENTS.md)
 [target.'cfg(debug_assertions)'.dependencies]
 tauri-plugin-webdriver = "0.2"

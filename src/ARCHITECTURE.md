@@ -147,6 +147,15 @@ Shortcut behavior and shortcut-menu content share one canonical registry:
 
 Utils: `src/utils/` (parsing, linting), Composables: `composables/edit-lyrics-v2/`, `composables/export.js`. Default word timing tokenization uses backend `segment_words` (Charabia), with frontend tokenizer fallback.
 
+## LRCGet++ UI
+
+- `composables/plusplus.js`: `usePlusPlus()` opens the four modals below (vue-final-modal `useModal`), `loadProviders()` caches `list_lyrics_providers`, last used provider in `localStorage` (`lrcgetpp.lastProvider`), `formatDuration()`.
+- `components/plusplus/PlusSettings.vue`: opened from the header ⋮ menu (**Providers & AI sync**). Fallback order (enable + reorder), credentials, TIDAL device login (polls `tidal_login_poll`), Whisper models (download/delete with progress), language/threads, auto AI sync.
+- `components/plusplus/ProviderSearch.vue`: track context menu → **Search all providers…**. Results show duration/title/album `MatchBadge`s, click to preview, Apply calls `provider_apply_lyrics` (optional sidecar export).
+- `components/plusplus/AlbumLyricsSearch.vue`: album page → **Album lyrics search**. *Find album* (`provider_search_albums` → pick an edition → `provider_match_album` with `remoteAlbumId`) or *Track by track* (no album id). Table rows have a candidate dropdown (best + alternatives), match badges and per-row status; *Download selected* applies sequentially and can AI-sync rows that only got plain lyrics.
+- `components/plusplus/AiSync.vue`: track context menu → **AI sync (Whisper)…**. Prefills plain lyrics via `find_plain_lyrics`, runs `ai_sync_track` with progress, shows the editable LRC and the matched-words %, saves through `save_generated_lyrics`.
+- `TrackItem.vue` context menu gained the two entries above; `AlbumTrackList.vue` gained the album search button; `LibraryHeader.vue` gained the settings entry.
+
 ## Technical Details
 
 **Styling**: Tailwind CSS + custom classes in `style.css`. Primary accent palette (`hoa`) from `tailwind.config.cjs`. Structural colors (backgrounds, text, borders) use Tailwind's default `neutral` scale. Dark mode via `html.dark`. Semantic classes: `.button`, `.input`, `.select`, `.modal-content`, `.link`.

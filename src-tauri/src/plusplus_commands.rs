@@ -27,12 +27,23 @@ fn load_ctx(app: &AppHandle) -> Result<ProviderContext, String> {
     Ok(ProviderContext::new(settings, config.lrclib_instance))
 }
 
-/// Persist settings changed by providers (refreshed TIDAL tokens).
+/// Persist token refreshes made by providers (TIDAL). Only the token fields are
+/// merged into the *current* stored settings, so changes the user saved while a
+/// long operation was running are not overwritten by the stale snapshot.
 fn persist(app: &AppHandle, ctx: &ProviderContext) {
-    if let Some(settings) = ctx.take_dirty_settings() {
-        if let Err(e) = app.db(|db| settings_store::set_settings(&settings, db)) {
-            eprintln!("Failed to persist LRCGet++ settings: {e}");
+    let Some(refreshed) = ctx.take_dirty_settings() else { return };
+    let result = app.db(|db| {
+        let mut current = settings_store::get_settings(db)?;
+        current.tidal_access_token = refreshed.tidal_access_token.clone();
+        current.tidal_refresh_token = refreshed.tidal_refresh_token.clone();
+        current.tidal_expires_at = refreshed.tidal_expires_at;
+        if !refreshed.tidal_country_code.is_empty() {
+            current.tidal_country_code = refreshed.tidal_country_code.clone();
         }
+        settings_store::set_settings(&current, db)
+    });
+    if let Err(e) = result {
+        eprintln!("Failed to persist LRCGet++ token refresh: {e}");
     }
 }
 
@@ -391,9 +402,11 @@ pub async fn find_plain_lyrics(track_id: i64, app_handle: AppHandle) -> Result<O
 fn transcribe_options(app: &AppHandle, settings: &PlusSettings, prompt: &str) -> Result<whisper_sync::TranscribeOptions, String> {
     Ok(whisper_sync::TranscribeOptions {
         model_path: whisper_sync::model_path(app, &settings.whisper_model).map_err(err)?,
-        language: Some(settings.whisper_language.trim().to_lowercase()).filter(|l| !l.is_empty()),
+        language: Some(settings.whisper_language.trim().to_lowercase())
+            .filter(|l| !l.is_empty() && l != "auto")
+            .or_else(|| whisper_sync::detect_language(prompt)),
         threads: settings.whisper_threads,
-        prompt: prompt.replace('\n', " "),
+        prompt: String::new(),
     })
 }
 

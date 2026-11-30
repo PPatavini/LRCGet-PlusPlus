@@ -80,18 +80,46 @@ pub fn ratio(a: &str, b: &str) -> f64 {
     (1.0 - levenshtein(&a, &b) as f64 / max) * 100.0
 }
 
+fn contains_words(hay: &str, needle: &str) -> bool {
+    let hay: Vec<&str> = hay.split_whitespace().collect();
+    let needle: Vec<&str> = needle.split_whitespace().collect();
+    !needle.is_empty() && needle.len() <= hay.len() && hay.windows(needle.len()).any(|w| w == needle.as_slice())
+}
+
 /// Title similarity tolerant to remaster/feat. suffixes.
 pub fn title_similarity(a: &str, b: &str) -> f64 {
     let full = ratio(&prepare_input(a), &prepare_input(b));
     let ca = clean_title(a);
     let cb = clean_title(b);
     let cleaned = ratio(&ca, &cb);
-    let containment = if !ca.is_empty() && !cb.is_empty() && (ca.contains(&cb) || cb.contains(&ca)) {
+    // Containment ("There There" vs "There There (The Boney King of Nowhere)") is only
+    // meaningful for titles long enough not to match random words ("Up" in "Upside Down"),
+    // and only on whole words.
+    let long_enough = ca.chars().count() >= 6 && cb.chars().count() >= 6;
+    let containment = if long_enough && (contains_words(&ca, &cb) || contains_words(&cb, &ca)) {
         85.0
     } else {
         0.0
     };
     full.max(cleaned).max(containment)
+}
+
+/// Artist similarity tolerant to "A, B", "A feat. B", "A & B" credit styles (0–100).
+pub fn artist_similarity(local: &str, remote: &str) -> f64 {
+    static SPLIT: OnceLock<Regex> = OnceLock::new();
+    let re = SPLIT.get_or_init(|| {
+        Regex::new(r"(?i)\s*(?:,|&|/|;|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\band\b|\bx\b)\s*").unwrap()
+    });
+    let split = |s: &str| -> Vec<String> {
+        re.split(s).map(prepare_input).filter(|p| !p.is_empty()).collect()
+    };
+    let mut best = ratio(&prepare_input(local), &prepare_input(remote));
+    for a in split(local) {
+        for b in split(remote) {
+            best = best.max(ratio(&a, &b));
+        }
+    }
+    best
 }
 
 pub fn duration_match(local: f64, remote: Option<f64>) -> Option<f64> {
@@ -213,6 +241,21 @@ mod tests {
             has_plain: Some(true),
             instrumental: false,
         }
+    }
+
+    #[test]
+    fn short_titles_do_not_match_by_containment() {
+        assert!(title_similarity("Up", "Upside Down") < 60.0);
+        assert!(title_similarity("Intro", "Introduction") < 80.0);
+        assert!(title_similarity("There There", "There There (The Boney King of Nowhere)") >= 85.0);
+    }
+
+    #[test]
+    fn artist_credit_styles() {
+        assert!(artist_similarity("Radiohead", "Radiohead") > 99.0);
+        assert!(artist_similarity("Daft Punk", "Daft Punk, Pharrell Williams") > 99.0);
+        assert!(artist_similarity("Jay-Z", "JAY Z feat. Kanye West") > 80.0);
+        assert!(artist_similarity("Radiohead", "Adele") < 50.0);
     }
 
     #[test]

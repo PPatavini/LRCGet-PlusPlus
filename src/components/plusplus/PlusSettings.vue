@@ -47,7 +47,7 @@
 
           <div>
             <label class="child-label block mb-1">Musixmatch user token (optional)</label>
-            <input v-model="settings.musixmatchToken" type="password" class="input w-full h-8 px-2" placeholder="Leave empty to use an anonymous token" />
+            <input v-model="settings.musixmatchToken" type="password" class="input w-full h-8 px-2" placeholder="usertoken of your logged-in Musixmatch account (guest tokens return scrambled lyrics)" />
           </div>
           <div>
             <label class="child-label block mb-1">Spotify — <code>sp_dc</code> cookie (open.spotify.com)</label>
@@ -93,8 +93,8 @@
       <!-- AI sync -->
       <div v-if="tab === 'ai'" class="grow overflow-y-auto pr-2 flex flex-col gap-5">
         <p class="text-xs text-neutral-600 dark:text-neutral-400">
-          When only plain lyrics exist, Whisper (running locally, offline) listens to the track and places each lyric line at the
-          moment it is sung. Results depend on how clear the vocals are in the mix; always review them for important tracks.
+          When only plain lyrics exist, Whisper (running locally, offline) listens to the track and places each existing lyric
+          line at the moment it is sung. It never writes lyrics itself: what it hears is only used as a timing reference. Results depend on how clear the vocals are in the mix; always review them for important tracks.
         </p>
 
         <section>
@@ -122,7 +122,7 @@
         </section>
 
         <CheckboxButton id="pp-auto-ai" v-model="settings.autoAiSync" name="pp-auto-ai">
-          Auto AI-sync during bulk downloads when only plain lyrics are found (slow: about 0.5–2 min per track with "small")
+          Auto AI-sync during bulk downloads when only plain lyrics are found (a few seconds to ~1 min per track)
         </CheckboxButton>
 
         <section class="text-xs text-neutral-600 dark:text-neutral-400">
@@ -196,8 +196,13 @@ const move = (id, delta) => {
   settings.value.fallbackProviders = list
 }
 
+const sanitize = () => {
+  settings.value.whisperThreads = Math.max(0, parseInt(settings.value.whisperThreads, 10) || 0)
+}
+
 const save = async () => {
   saving.value = true
+  sanitize()
   try {
     settings.value = await invoke('set_plus_settings', { settings: settings.value })
     toast.success('LRCGet++ settings saved')
@@ -212,6 +217,7 @@ const save = async () => {
 const startTidalLogin = async () => {
   try {
     // Save first so custom client credentials are used.
+    sanitize()
     settings.value = await invoke('set_plus_settings', { settings: settings.value })
     tidalLogin.value = await invoke('tidal_login_start')
     openUrl(tidalLogin.value.verificationUrl).catch(() => {})
@@ -242,6 +248,7 @@ const startTidalLogin = async () => {
         toast.error(String(e))
         return
       }
+      if (!tidalLogin.value) return
       tidalTimer = setTimeout(poll, Math.max(2, tidalLogin.value.interval) * 1000)
     }
     tidalTimer = setTimeout(poll, Math.max(2, tidalLogin.value.interval) * 1000)

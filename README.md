@@ -1,40 +1,86 @@
+# LRCGet++
+
+**LRCGet++** is a fork of [LRCGET](https://github.com/tranxuanthang/lrcget) by tranxuanthang, the official
+[LRCLIB](https://lrclib.net) client, that adds:
+
+1. **Album search**: find the lyrics for a whole album, including releases whose tracklist was uploaded
+   under a disambiguated name such as *"Hail to the Thief (Bonus Tracks)"*. Every track shows a
+   **duration match %** against your file (100% within ±1 s, 0% at ±15 s) and a title match %,
+   and you can pick another candidate per track. LRC files are always saved with the same name as the audio file.
+2. **More providers**, on single tracks and on whole albums: LRCLIB, NetEase Cloud Music, Spotify,
+   Apple Music, TIDAL, Deezer, Musixmatch and Genius (plain lyrics only). The lyrics flows follow the
+   [OrpheusDL](https://github.com/OrfiTeam/OrpheusDL) modules (only the lyrics parts, no audio download).
+   Bulk "Download lyrics" tries LRCLIB first, then your fallback providers in the order you choose.
+3. **AI sync with Whisper**: when only plain lyrics exist (also from Genius), a local
+   [whisper.cpp](https://github.com/ggerganov/whisper.cpp) model listens to the track and syncs the
+   lyrics line by line. It runs offline on the CPU. Models are downloaded on demand.
+
+## Download (Windows)
+
+Get the latest `LRCGet++_x.y.z_x64-setup.exe` (recommended) or `.msi` from the
+[release page](https://github.com/PPatavini/LRCGet-PlusPlus/releases).
+
+LRCGet++ uses its own app identifier and data folder, so it can be installed next to the original LRCGET.
+
+## Using the new features
+
+| Where | What |
+|-------|------|
+| ⋮ menu → **Providers & AI sync** | Fallback order, credentials, TIDAL login, Whisper models |
+| Album page → **Album lyrics search** | Pick a provider → *Find album* (exact tracklist) or *Track by track* → review the match % → *Download selected* |
+| Right-click a track → **Search all providers…** | Search/preview/apply from any provider |
+| Right-click a track → **AI sync (Whisper)…** | Sync plain lyrics (found automatically or pasted) and review the result before saving |
+
+### Provider credentials
+
+| Provider | Needs | Notes |
+|----------|-------|-------|
+| LRCLIB, NetEase, Genius | nothing | Searching Deezer, Apple Music and NetEase catalogues needs no account |
+| Musixmatch | your personal `usertoken` | Musixmatch's guest token returns scrambled lyrics, so it is rejected |
+| Spotify | `sp_dc` cookie from open.spotify.com | Token via the OAuth device flow (as in OrpheusDL) |
+| Apple Music | `media-user-token` cookie from music.apple.com + storefront | Needs an active subscription |
+| TIDAL | in-app device login (link.tidal.com) | Tokens are refreshed automatically |
+| Deezer | `arl` cookie from deezer.com | |
+
+Credentials are stored only in the local LRCGet++ database and are only sent to their own service.
+Unofficial endpoints can change at any time, and using them may go against a service's terms: use them with your own account.
+
+### Whisper AI sync: what to expect
+
+| Model | Download | Time for a 4-min song (mid-range 8-thread CPU) | RAM |
+|-------|----------|------------------------------------------------|-----|
+| base | 148 MB | ~10–25 s | ~400 MB |
+| small-q5_1 (default) | 190 MB | ~30–75 s | ~700 MB |
+| medium-q5_0 | 539 MB | ~2–4 min | ~1.5 GB |
+| large-v3-turbo-q5_0 | 574 MB | ~2–5 min | ~2 GB |
+
+Whisper **only syncs plain lyrics that already exist** (in your library, from a provider or pasted by you): it never writes
+lyrics itself. It also does not need to transcribe perfectly, because its words are only used as a timing reference. The known lyrics are
+aligned to them with fuzzy matching, and lines it could not hear are interpolated. Clear vocals give
+line timings within a few tenths of a second. Dense mixes, screaming or heavily processed vocals give
+weaker results (the dialog shows how many words were matched). Always check important tracks in the editor.
+
+### Building
+
+Requirements: Rust, Node.js, Visual Studio Build Tools (MSVC + CMake), and LLVM/libclang for the whisper.cpp bindings
+(`LIBCLANG_PATH` pointing to the folder containing `libclang.dll`).
+
+```bash
+npm ci
+npx tauri build
+```
+
+Optional: register your own app on LRCLIB and build with `LRCGETPP_LRCLIB_APP_ID=<id>` to get higher rate limits.
+
+---
+
+*Below: the original LRCGET README.*
+
 # LRCGET
 
 Utility for mass-downloading LRC synced lyrics for your offline music library.
 
 LRCGET will scan every files in your chosen directory for music files, then and try to download lyrics to a LRC files having the same name and save them to the same directory as your music files.
-
-LRCGET is the official client of [LRCLIB](https://lrclib.net) service.
-
-## Download
-
-🎉 Latest version: v2.2.1
-
-Visit the [release page](https://github.com/tranxuanthang/lrcget/releases) to download.
-
-### Windows
-
-EXE installer (recommended): [LRCGET_2.2.1_x64-setup.exe](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_x64-setup.exe)
-
-MSI installer: [LRCGET_2.2.1_x64_en-US.msi](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_x64_en-US.msi)
-
-### Linux
-
-Flatpak build (recommended, for most Linux distros):
-
-<a href='https://flathub.org/en/apps/net.lrclib.lrcget'><img width='120' alt='Get LRCGET on Flathub' src='https://flathub.org/api/badge?locale=en'/></a>
-
-Deb packages (for Ubuntu 24.04+ and Linux Mint 22+): [LRCGET_2.2.1_amd64.deb](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_amd64.deb)
-
-RPM packages (for Fedora, openSUSE, etc.): [LRCGET-2.2.1-1.x86_64.rpm](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET-2.2.1-1.x86_64.rpm)
-
-AppImage (for most Linux distros): [LRCGET_2.2.1_amd64.AppImage](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_amd64.AppImage)
-
-### macOS
-
-Mac x64 (Intel): [LRCGET_2.2.1_x64.dmg](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_x64.dmg)
-
-Mac Apple Silicon: [LRCGET_2.2.1_aarch64.dmg](https://github.com/tranxuanthang/lrcget/releases/download/2.2.1/LRCGET_2.2.1_aarch64.dmg)
 
 ## Screenshots
 

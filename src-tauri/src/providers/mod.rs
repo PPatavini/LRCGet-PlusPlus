@@ -177,14 +177,28 @@ impl FetchedLyrics {
             .filter(|p| !p.is_empty());
         if self.plain.is_none() {
             if let Some(synced) = &self.synced {
-                let derived = crate::utils::strip_timestamp(synced);
-                if !derived.trim().is_empty() {
-                    self.plain = Some(derived.trim().to_owned());
+                let derived = plain_from_lrc(synced);
+                if !derived.is_empty() {
+                    self.plain = Some(derived);
                 }
             }
         }
         self
     }
+}
+
+/// Plain text from LRC: drops every leading timestamp and ID-tag lines ([ar:...]).
+pub fn plain_from_lrc(lrc: &str) -> String {
+    let timestamps = regex::Regex::new(r"^(?:\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]\s*)+").unwrap();
+    let id_tag = regex::Regex::new(r"^\[[a-zA-Z#]+:[^\]]*\]$").unwrap();
+    lrc.lines()
+        .map(str::trim)
+        .filter(|line| !id_tag.is_match(line))
+        .map(|line| timestamps.replace(line, "").trim().to_owned())
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim()
+        .to_owned()
 }
 
 /// Normalize "[mm:ss.xx] text" spacing and drop empty trailing lines.
@@ -377,7 +391,8 @@ pub async fn album_match(
             .as_ref()
             .map_or(true, |best| best.overall < matching::AUTO_MATCH_THRESHOLD + 15.0);
         if needs_search {
-            let artist = if artist_hint.trim().is_empty() { &row.local.artist } else { artist_hint };
+            // Each track's own artist (compilations!), the typed artist only as fallback.
+            let artist = if row.local.artist.trim().is_empty() { artist_hint } else { &row.local.artist };
             match search_tracks(provider, ctx, &row.local.title, artist, album_hint, Some(row.local.duration)).await {
                 Ok(candidates) => {
                     let ranked = matching::rank(&row.local, &candidates, hint);
@@ -390,7 +405,8 @@ pub async fn album_match(
                     let mut merged = ranked;
                     merged.extend(row.alternatives.drain(..));
                     merged.sort_by(|a, b| b.overall.total_cmp(&a.overall));
-                    merged.dedup_by(|a, b| a.candidate.id == b.candidate.id);
+                    let mut seen = std::collections::HashSet::new();
+                    merged.retain(|c| seen.insert(c.candidate.id.clone()));
                     merged.truncate(MAX_ALTERNATIVES);
                     row.alternatives = merged;
                 }
@@ -415,10 +431,13 @@ pub async fn best_match_lyrics(
 ) -> Result<Option<(ScoredCandidate, FetchedLyrics)>> {
     let candidates = search_tracks(provider, ctx, &local.title, &local.artist, &local.album, Some(local.duration)).await?;
     let ranked = matching::rank(local, &candidates, Some(local.album.as_str()));
-    for scored in ranked.into_iter().take(3) {
-        // Automatic mode is strict: good title match and, when known, duration within ~4 s.
+    for scored in ranked.into_iter().take(5) {
+        // Automatic mode is strict: same artist, good title and, when known, duration
+        // within ~4 s. Providers without durations (Genius) need a near-exact title.
         let duration_ok = scored.duration_match.map_or(true, |d| d >= 80.0);
-        if scored.title_match < 80.0 || !duration_ok {
+        let artist_ok = matching::artist_similarity(&local.artist, &scored.candidate.artist) >= 70.0;
+        let title_min = if scored.duration_match.is_some() { 80.0 } else { 90.0 };
+        if scored.title_match < title_min || !duration_ok || !artist_ok {
             continue;
         }
         if scored.candidate.has_synced == Some(false) && scored.candidate.has_plain == Some(false) {
@@ -446,6 +465,12 @@ mod tests {
         .normalized();
         assert_eq!(lyrics.synced.as_deref(), Some("[00:01.00]Hello\n[00:02.50]World"));
         assert_eq!(lyrics.plain.as_deref(), Some("Hello\nWorld"));
+    }
+
+    #[test]
+    fn plain_from_multi_timestamp_lrc() {
+        let lrc = "[ar:Artist]\n[00:01.00][01:00.00]Chorus line\n[00:05.00] Next";
+        assert_eq!(plain_from_lrc(lrc), "Chorus line\nNext");
     }
 
     #[test]

@@ -38,7 +38,7 @@ pub async fn search_tracks(title: &str, artist: &str) -> Result<Vec<TrackCandida
             disc_number: None,
             has_synced: Some(false),
             has_plain: Some(true),
-            instrumental: str_at(song, "/instrumental").as_deref() == Some("true"),
+            instrumental: super::http::bool_at(song, "/instrumental").unwrap_or(false),
         })
         .collect())
 }

@@ -26,7 +26,7 @@
           <textarea
             v-model="plain"
             class="textarea grow text-xs p-2 resize-none"
-            :placeholder="loadingPlain ? 'Looking for plain lyrics (library, LRCLIB, providers, Genius)…' : 'Paste plain lyrics here, one line per lyric line'"
+            :placeholder="loadingPlain ? 'Looking for plain lyrics (library, LRCLIB, providers, Genius)…' : 'No plain lyrics found. Paste them here, one line per lyric line: Whisper only syncs existing lyrics.'"
             :disabled="running"
           />
         </div>
@@ -184,7 +184,7 @@ onMounted(async () => {
   }
   try {
     const found = await invoke('find_plain_lyrics', { trackId: props.track.id })
-    if (found) {
+    if (found && !plain.value.trim()) {
       plain.value = found.plain
       plainSource.value = found.source
     }

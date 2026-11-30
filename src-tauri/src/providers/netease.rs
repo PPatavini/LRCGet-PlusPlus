@@ -83,6 +83,14 @@ fn credit_line_regex() -> &'static Regex {
     })
 }
 
+/// NetEase prepends credits like "[00:00.00] 和声编写 : Name". Only the first lines are
+/// checked with this generic "short role : name" shape, so real lyrics with a colon survive.
+fn is_header_credit(line: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| Regex::new(r"^\[[\d:.]+\]\s*[^:：\[\]]{1,16}\s*[:：]\s*\S").unwrap());
+    re.is_match(line.trim())
+}
+
 pub async fn fetch_lyrics(id: &str) -> Result<FetchedLyrics> {
     let v = send_json(
         "NetEase",
@@ -90,11 +98,16 @@ pub async fn fetch_lyrics(id: &str) -> Result<FetchedLyrics> {
     )
     .await?;
     let instrumental = v.get("nolyric").and_then(Value::as_bool).unwrap_or(false);
+    if str_at(&v, "/lrc/lyric").is_some_and(|l| l.contains("纯音乐，请欣赏") || l.contains("纯音乐, 请欣赏")) {
+        return Ok(FetchedLyrics { instrumental: true, ..Default::default() });
+    }
     let raw = str_at(&v, "/lrc/lyric").unwrap_or_default();
     let has_timestamps = raw.lines().any(|l| l.starts_with('[') && l.chars().nth(1).is_some_and(|c| c.is_ascii_digit()));
     let cleaned: Vec<&str> = raw
         .lines()
-        .filter(|line| !credit_line_regex().is_match(line.trim()))
+        .enumerate()
+        .filter(|(i, line)| !credit_line_regex().is_match(line.trim()) && !(*i < 12 && is_header_credit(line)))
+        .map(|(_, line)| line)
         .collect();
     let text = cleaned.join("\n");
 
@@ -122,5 +135,7 @@ mod tests {
         assert!(credit_line_regex().is_match("[00:00.00] 作词 : Thom Yorke"));
         assert!(credit_line_regex().is_match("[00:01.00]Composed by: Radiohead"));
         assert!(!credit_line_regex().is_match("[00:12.00]Are you such a dreamer?"));
+        assert!(is_header_credit("[00:02.00] 和声编写 : Someone"));
+        assert!(!is_header_credit("[00:12.00]Are you such a dreamer?"));
     }
 }
