@@ -1,8 +1,7 @@
 name: 'publish'
+# Manual: Actions -> publish -> Run workflow. Creates a draft release v<version>
+# with the Windows installers (bump the version in src-tauri/Cargo.toml first).
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 jobs:
