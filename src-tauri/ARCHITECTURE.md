@@ -50,7 +50,13 @@
 
 **Build note:** `whisper-rs-sys` generates bindings with bindgen, so building needs libclang (`LIBCLANG_PATH`) and CMake (MSVC on Windows). `src-tauri/.cargo/config.toml` sets the whisper.cpp CPU baseline (AVX2/FMA/F16C instead of `GGML_NATIVE`) and the MSVC Release flags. The `cmake` crate otherwise drops `/O2`, which made whisper.cpp about 10x slower.
 
-**New commands:** `get_plus_settings`, `set_plus_settings`, `list_lyrics_providers`, `provider_search_tracks`, `provider_search_albums`, `provider_match_album` (emits `album-match-progress {done,total}`), `provider_fetch_lyrics`, `provider_apply_lyrics`, `save_generated_lyrics`, `tidal_login_start`, `tidal_login_poll`, `tidal_logout`, `whisper_list_models`, `whisper_download_model` (emits `whisper-download-progress {modelId,downloaded,total}`), `whisper_delete_model`, `find_plain_lyrics`, `ai_sync_track` (emits `whisper-sync-progress {trackId,stage,percent}`).
+**Provider notes (verified live, Dec 2026):**
+- Deezer lyrics: JWT from `auth.deezer.com/login/arl` (ARL cookie, POST with `Content-Length: 0`), then the GraphQL query `SynchronizedTrackLyrics` on `pipe.deezer.com/api`. The gw-light `song.getLyrics` method answers "No lyrics id …".
+- Spotify search/albums: with the user's developer app (PKCE login, local redirect listener) the official Web API is used. Otherwise the web player GraphQL (`api-partner.spotify.com/pathfinder/v1/query`, persisted queries `assistedCurationSearch`, `getTrack`, `getAlbum`, with hashes scraped from the web-player bundle and hard-coded fallbacks) is used with the desktop token. The desktop client's own Web API quota is permanently exhausted (429). Spotify lyrics (`color-lyrics`) answer 404 to sp_dc-derived tokens; this is not worked around.
+- TIDAL lyrics are requested with `deviceType=TV&locale=en_US`, as OrpheusDL does.
+- LRCLIB search returns at most 20 results, so album groups carry `track_count_partial = true` and the UI shows "N+ tracks seen". An exact match with the typed edition name always ranks first.
+
+**New commands:** `get_plus_settings`, `set_plus_settings`, `list_lyrics_providers`, `provider_search_tracks`, `provider_search_albums`, `provider_match_album` (emits `album-match-progress {done,total}`), `provider_fetch_lyrics`, `provider_apply_lyrics`, `save_generated_lyrics`, `tidal_login_start`, `tidal_login_poll`, `tidal_logout`, `spotify_login(clientId, redirectUri)` (PKCE, waits up to 5 min for the browser redirect), `spotify_logout`, `whisper_list_models`, `whisper_download_model` (emits `whisper-download-progress {modelId,downloaded,total}`), `whisper_delete_model`, `find_plain_lyrics`, `ai_sync_track` (emits `whisper-sync-progress {trackId,stage,percent}`).
 
 **Tests:** unit tests sit next to each module. Live network smoke tests: `cargo test live_ -- --ignored --nocapture --test-threads=1` (Musixmatch needs `MXM_USER_TOKEN`).
 

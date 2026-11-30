@@ -70,13 +70,22 @@ async fn query(ctx: &ProviderContext, q: &str) -> Result<Vec<search::TrackSummar
 }
 
 pub async fn search_albums(ctx: &ProviderContext, album: &str, artist: &str) -> Result<Vec<AlbumCandidate>> {
-    let mut summaries = query(ctx, &format!("{artist} {album}")).await?;
-    if summaries.len() < 5 {
-        summaries.extend(query(ctx, album).await?);
-    }
+    // LRCLIB returns at most 20 results per search and has no pagination: merge
+    // several query variants to see more of each album. Counts stay partial
+    // (`track_count_partial`); the matching step searches every track anyway.
     let base_album = strip_brackets(album);
-    if summaries.is_empty() && base_album != album.trim() && !base_album.is_empty() {
-        summaries.extend(query(ctx, &format!("{artist} {base_album}")).await?);
+    let mut queries = vec![format!("{artist} {album}"), album.to_owned()];
+    if !base_album.is_empty() && base_album != album.trim() {
+        queries.push(format!("{artist} {base_album}"));
+        queries.push(base_album.clone());
+    }
+    let mut summaries: Vec<search::TrackSummary> = Vec::new();
+    for q in queries {
+        for summary in query(ctx, q.trim()).await? {
+            if !summaries.iter().any(|s| s.id == summary.id) {
+                summaries.push(summary);
+            }
+        }
     }
 
     let wanted = prepare_input(album);
@@ -97,8 +106,14 @@ pub async fn search_albums(ctx: &ProviderContext, album: &str, artist: &str) -> 
         .into_values()
         .map(|(album_name, artist_name, ids)| {
             let normalized = prepare_input(&album_name);
-            let name_score = super::matching::ratio(&wanted, &normalized)
-                .max(super::matching::ratio(&prepare_input(&base_album), &normalized));
+            // The exact edition the user typed always wins; the bracket-less base
+            // name only helps as a weaker signal (capped below an exact match).
+            let name_score = if normalized == wanted {
+                200.0
+            } else {
+                super::matching::ratio(&wanted, &normalized)
+                    .max(super::matching::ratio(&prepare_input(&base_album), &normalized) * 0.8)
+            };
             // Prefer well-populated groups: real album uploads have many tracks.
             let relevance = name_score + (ids.len().min(15) as f64) * 3.0;
             let id = serde_json::to_string(&AlbumKey {
@@ -114,6 +129,7 @@ pub async fn search_albums(ctx: &ProviderContext, album: &str, artist: &str) -> 
                     title: album_name,
                     artist: artist_name,
                     track_count: Some(ids.len() as u32),
+                    track_count_partial: true,
                     year: None,
                 },
             )

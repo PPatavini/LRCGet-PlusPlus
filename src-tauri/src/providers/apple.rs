@@ -121,6 +121,7 @@ pub async fn search_albums(ctx: &ProviderContext, album: &str, artist: &str) -> 
             title: str_at(a, "/attributes/name").unwrap_or_default(),
             artist: str_at(a, "/attributes/artistName").unwrap_or_default(),
             track_count: u32_at(a, "/attributes/trackCount"),
+            track_count_partial: false,
             year: str_at(a, "/attributes/releaseDate").map(|d| d.chars().take(4).collect()),
         })
         .collect())

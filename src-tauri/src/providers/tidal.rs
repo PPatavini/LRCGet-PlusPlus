@@ -176,7 +176,7 @@ fn track_to_candidate(t: &Value) -> TrackCandidate {
 
 pub async fn search_tracks(ctx: &ProviderContext, title: &str, artist: &str) -> Result<Vec<TrackCandidate>> {
     let q = format!("{title} {artist}");
-    let v = api(ctx, "/search", &[("query", &q), ("types", "TRACKS"), ("limit", "15")]).await?;
+    let v = api(ctx, "/search", &[("query", &q), ("types", "TRACKS"), ("limit", "15"), ("offset", "0")]).await?;
     Ok(array_at(&v, "/tracks/items").iter().map(track_to_candidate).collect())
 }
 
@@ -196,6 +196,7 @@ pub async fn search_albums(ctx: &ProviderContext, album: &str, artist: &str) -> 
                 .or_else(|| str_at(a, "/artist/name"))
                 .unwrap_or_default(),
             track_count: u32_at(a, "/numberOfTracks"),
+            track_count_partial: false,
             year: str_at(a, "/releaseDate").map(|d| d.chars().take(4).collect()),
         })
         .collect())
@@ -207,7 +208,7 @@ pub async fn album_tracks(ctx: &ProviderContext, album_id: &str) -> Result<Vec<T
 }
 
 pub async fn fetch_lyrics(ctx: &ProviderContext, id: &str) -> Result<FetchedLyrics> {
-    let v = match api(ctx, &format!("/tracks/{id}/lyrics"), &[]).await {
+    let v = match api(ctx, &format!("/tracks/{id}/lyrics"), &[("deviceType", "TV"), ("locale", "en_US")]).await {
         Ok(v) => v,
         Err(e) if status_of(&e) == Some(404) => return Ok(FetchedLyrics::default()),
         Err(e) => return Err(e),

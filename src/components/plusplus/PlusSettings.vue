@@ -49,9 +49,37 @@
             <label class="child-label block mb-1">Musixmatch user token (optional)</label>
             <input v-model="settings.musixmatchToken" type="password" class="input w-full h-8 px-2" placeholder="usertoken of your logged-in Musixmatch account (guest tokens return scrambled lyrics)" />
           </div>
-          <div>
-            <label class="child-label block mb-1">Spotify — <code>sp_dc</code> cookie (open.spotify.com)</label>
-            <input v-model="settings.spotifySpDc" type="password" class="input w-full h-8 px-2" />
+          <div class="flex flex-col gap-2">
+            <label class="child-label block">Spotify</label>
+            <div>
+              <label class="text-xs text-neutral-500 block mb-1"><code>sp_dc</code> cookie (open.spotify.com): needed for lyrics</label>
+              <input v-model="settings.spotifySpDc" type="password" class="input w-full h-8 px-2" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs text-neutral-500 block mb-1">Your developer app Client ID (optional, for search/albums)</label>
+                <input v-model="settings.spotifyClientId" type="text" class="input w-full h-8 px-2" placeholder="developer.spotify.com/dashboard" />
+              </div>
+              <div>
+                <label class="text-xs text-neutral-500 block mb-1">Redirect URI (must match the app settings)</label>
+                <input v-model="settings.spotifyRedirectUri" type="text" class="input w-full h-8 px-2" />
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-sm">
+              <template v-if="settings.spotifyRefreshToken">
+                <span class="text-green-700 dark:text-green-400">Developer app connected</span>
+                <button class="button button-normal rounded-full text-xs px-3 py-1" @click="spotifyLogout">Disconnect</button>
+              </template>
+              <button
+                v-else
+                class="button button-primary rounded-full text-xs px-3 py-1"
+                :disabled="spotifyLoggingIn || !settings.spotifyClientId"
+                @click="spotifyLogin"
+              >
+                {{ spotifyLoggingIn ? 'Waiting for the browser…' : 'Connect developer app' }}
+              </button>
+              <span class="text-xs text-neutral-500">Without it, search uses the Spotify web player API.</span>
+            </div>
           </div>
           <div class="grid grid-cols-4 gap-2">
             <div class="col-span-3">
@@ -255,6 +283,40 @@ const startTidalLogin = async () => {
   } catch (e) {
     toast.error(String(e))
   }
+}
+
+const spotifyLoggingIn = ref(false)
+const spotifyLogin = async () => {
+  spotifyLoggingIn.value = true
+  try {
+    sanitize()
+    await invoke('set_plus_settings', { settings: settings.value })
+    const fresh = await invoke('spotify_login', {
+      clientId: settings.value.spotifyClientId,
+      redirectUri: settings.value.spotifyRedirectUri,
+    })
+    Object.assign(settings.value, {
+      spotifyClientId: fresh.spotifyClientId,
+      spotifyRedirectUri: fresh.spotifyRedirectUri,
+      spotifyAccessToken: fresh.spotifyAccessToken,
+      spotifyRefreshToken: fresh.spotifyRefreshToken,
+      spotifyExpiresAt: fresh.spotifyExpiresAt,
+    })
+    toast.success('Spotify developer app connected')
+  } catch (e) {
+    toast.error(String(e))
+  } finally {
+    spotifyLoggingIn.value = false
+  }
+}
+
+const spotifyLogout = async () => {
+  const fresh = await invoke('spotify_logout')
+  Object.assign(settings.value, {
+    spotifyAccessToken: fresh.spotifyAccessToken,
+    spotifyRefreshToken: fresh.spotifyRefreshToken,
+    spotifyExpiresAt: fresh.spotifyExpiresAt,
+  })
 }
 
 const tidalLogout = async () => {

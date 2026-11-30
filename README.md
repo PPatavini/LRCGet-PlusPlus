@@ -37,10 +37,10 @@ LRCGet++ uses its own app identifier and data folder, so it can be installed nex
 |----------|-------|-------|
 | LRCLIB, NetEase, Genius | nothing | Searching Deezer, Apple Music and NetEase catalogues needs no account |
 | Musixmatch | your personal `usertoken` | Musixmatch's guest token returns scrambled lyrics, so it is rejected |
-| Spotify | `sp_dc` cookie from open.spotify.com | Token via the OAuth device flow (as in OrpheusDL) |
+| Spotify | optional: your own developer app (Client ID + Redirect URI, "Connect developer app") for search/albums; `sp_dc` cookie for lyrics | Without a developer app, search uses the web player API. **Lyrics currently don't work**: Spotify's lyrics endpoint rejects tokens obtained from `sp_dc` (HTTP 404). Spotify's lyrics come from Musixmatch, so use that |
 | Apple Music | `media-user-token` cookie from music.apple.com + storefront | Needs an active subscription |
 | TIDAL | in-app device login (link.tidal.com) | Tokens are refreshed automatically |
-| Deezer | `arl` cookie from deezer.com | |
+| Deezer | `arl` cookie from deezer.com | Lyrics come from Deezer's GraphQL API (the old `song.getLyrics` method no longer returns lyrics) |
 
 Credentials are stored only in the local LRCGet++ database and are only sent to their own service.
 Unofficial endpoints can change at any time, and using them may go against a service's terms: use them with your own account.

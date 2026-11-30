@@ -59,6 +59,7 @@ pub async fn search_albums(album: &str, artist: &str) -> Result<Vec<AlbumCandida
                 .or_else(|| join_names(a, "/artists", "name"))
                 .unwrap_or_default(),
             track_count: u32_at(a, "/size"),
+            track_count_partial: false,
             year: f64_at(a, "/publishTime")
                 .filter(|t| *t > 0.0)
                 .map(|t| (1970.0 + t / 1000.0 / 31_556_952.0).floor().to_string()),

@@ -40,6 +40,9 @@ fn persist(app: &AppHandle, ctx: &ProviderContext) {
         if !refreshed.tidal_country_code.is_empty() {
             current.tidal_country_code = refreshed.tidal_country_code.clone();
         }
+        current.spotify_access_token = refreshed.spotify_access_token.clone();
+        current.spotify_refresh_token = refreshed.spotify_refresh_token.clone();
+        current.spotify_expires_at = refreshed.spotify_expires_at;
         settings_store::set_settings(&current, db)
     });
     if let Err(e) = result {
@@ -332,6 +335,48 @@ pub async fn tidal_logout(app_handle: AppHandle) -> Result<PlusSettings, String>
     app_handle
         .db(|db| settings_store::set_settings(&settings, db))
         .map_err(err)?;
+    Ok(settings)
+}
+
+// ---- Spotify developer app login ----------------------------------------------
+
+/// Log in with the user's own Spotify developer app (Authorization Code + PKCE).
+/// Opens the browser and waits (max 5 min) for the redirect on the local port.
+#[tauri::command]
+pub async fn spotify_login(client_id: String, redirect_uri: String, app_handle: AppHandle) -> Result<PlusSettings, String> {
+    let client_id = client_id.trim().to_owned();
+    let redirect_uri = redirect_uri.trim().to_owned();
+    if client_id.is_empty() {
+        return Err("Enter the Client ID of your Spotify developer app first".into());
+    }
+    let opener = app_handle.clone();
+    let (code, verifier) = providers::spotify::pkce_login(&client_id, &redirect_uri, move |url| {
+        use tauri_plugin_shell::ShellExt;
+        #[allow(deprecated)]
+        let _ = opener.shell().open(url, None);
+    })
+    .await
+    .map_err(err)?;
+    let (access, refresh, expires_at) = providers::spotify::pkce_exchange(&client_id, &redirect_uri, &code, &verifier)
+        .await
+        .map_err(err)?;
+    let mut settings = load_settings(&app_handle)?;
+    settings.spotify_client_id = client_id;
+    settings.spotify_redirect_uri = redirect_uri;
+    settings.spotify_access_token = access;
+    settings.spotify_refresh_token = refresh;
+    settings.spotify_expires_at = expires_at;
+    app_handle.db(|db| settings_store::set_settings(&settings, db)).map_err(err)?;
+    load_settings(&app_handle)
+}
+
+#[tauri::command]
+pub async fn spotify_logout(app_handle: AppHandle) -> Result<PlusSettings, String> {
+    let mut settings = load_settings(&app_handle)?;
+    settings.spotify_access_token.clear();
+    settings.spotify_refresh_token.clear();
+    settings.spotify_expires_at = 0;
+    app_handle.db(|db| settings_store::set_settings(&settings, db)).map_err(err)?;
     Ok(settings)
 }
 

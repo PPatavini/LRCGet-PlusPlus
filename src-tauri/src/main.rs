@@ -1856,6 +1856,8 @@ async fn main() {
             plusplus_commands::tidal_login_start,
             plusplus_commands::tidal_login_poll,
             plusplus_commands::tidal_logout,
+            plusplus_commands::spotify_login,
+            plusplus_commands::spotify_logout,
             plusplus_commands::whisper_list_models,
             plusplus_commands::whisper_download_model,
             plusplus_commands::whisper_delete_model,

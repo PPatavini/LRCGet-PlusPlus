@@ -59,6 +59,10 @@
       <!-- Album candidates -->
       <div v-if="albumCandidates.length && !rows.length" class="grow overflow-y-auto">
         <div class="group-label mb-2">Pick the album edition</div>
+        <div v-if="albumCandidates.some(a => a.trackCountPartial)" class="text-xs text-neutral-500 dark:text-neutral-400 mb-2">
+          LRCLIB only shows 20 search results at a time, so the counts below are partial. After you pick an edition,
+          every track of your album is searched one by one.
+        </div>
         <div
           v-for="a in albumCandidates"
           :key="a.id"
@@ -68,7 +72,9 @@
             <div class="font-bold text-sm text-neutral-800 dark:text-neutral-200 truncate">{{ a.title }}</div>
             <div class="text-xs text-neutral-500 dark:text-neutral-400">
               {{ a.artist }}<span v-if="a.year"> · {{ a.year }}</span>
-              <span v-if="a.trackCount"> · {{ a.trackCount }} tracks</span>
+              <span v-if="a.trackCount && a.trackCountPartial" title="LRCLIB returns at most 20 search results: the next step searches every track of your album individually">
+                · {{ a.trackCount }}+ tracks seen</span>
+              <span v-else-if="a.trackCount"> · {{ a.trackCount }} tracks</span>
               <span class="ml-1">(your album: {{ album?.tracks_count }} tracks)</span>
             </div>
           </div>

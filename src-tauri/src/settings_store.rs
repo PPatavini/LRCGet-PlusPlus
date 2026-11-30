@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 const SETTINGS_KEY: &str = "settings";
 
 /// Public TIDAL Android TV client credentials (same defaults used by OrpheusDL).
+pub const DEFAULT_SPOTIFY_REDIRECT_URI: &str = "http://127.0.0.1:4381/login";
 pub const DEFAULT_TIDAL_CLIENT_ID: &str = "cgiF7TQuB97BUIu3";
 pub const DEFAULT_TIDAL_CLIENT_SECRET: &str = "1nqpgx8uvBdZigrx4hUPDV2hOwgYAAAG5DYXOr6uNf8=";
 
@@ -26,6 +27,12 @@ pub struct PlusSettings {
 
     pub musixmatch_token: String,
     pub spotify_sp_dc: String,
+    /// The user's own Spotify developer app (official Web API for search/albums).
+    pub spotify_client_id: String,
+    pub spotify_redirect_uri: String,
+    pub spotify_access_token: String,
+    pub spotify_refresh_token: String,
+    pub spotify_expires_at: i64,
     pub apple_media_user_token: String,
     pub apple_storefront: String,
     pub deezer_arl: String,
@@ -56,6 +63,11 @@ impl Default for PlusSettings {
             genius_plain_fallback: true,
             musixmatch_token: String::new(),
             spotify_sp_dc: String::new(),
+            spotify_client_id: String::new(),
+            spotify_redirect_uri: DEFAULT_SPOTIFY_REDIRECT_URI.to_owned(),
+            spotify_access_token: String::new(),
+            spotify_refresh_token: String::new(),
+            spotify_expires_at: 0,
             apple_media_user_token: String::new(),
             apple_storefront: "us".to_owned(),
             deezer_arl: String::new(),
@@ -84,6 +96,9 @@ impl PlusSettings {
         }
         if self.tidal_client_secret.trim().is_empty() {
             self.tidal_client_secret = DEFAULT_TIDAL_CLIENT_SECRET.to_owned();
+        }
+        if self.spotify_redirect_uri.trim().is_empty() {
+            self.spotify_redirect_uri = DEFAULT_SPOTIFY_REDIRECT_URI.to_owned();
         }
         if self.whisper_model.trim().is_empty() {
             self.whisper_model = PlusSettings::default().whisper_model;

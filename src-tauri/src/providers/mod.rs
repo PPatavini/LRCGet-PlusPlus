@@ -141,6 +141,9 @@ pub struct AlbumCandidate {
     pub title: String,
     pub artist: String,
     pub track_count: Option<u32>,
+    /// True when `track_count` only counts tracks seen in capped search results (LRCLIB).
+    #[serde(default)]
+    pub track_count_partial: bool,
     pub year: Option<String>,
 }
 
@@ -497,6 +500,8 @@ mod live_tests {
     fn ctx() -> ProviderContext {
         let mut settings = PlusSettings::default();
         settings.musixmatch_token = std::env::var("MXM_USER_TOKEN").unwrap_or_default();
+        settings.spotify_sp_dc = std::env::var("SPOTIFY_SP_DC").unwrap_or_default();
+        settings.deezer_arl = std::env::var("DEEZER_ARL").unwrap_or_default();
         ProviderContext::new(settings, "https://lrclib.net".to_owned())
     }
 
@@ -554,6 +559,24 @@ mod live_tests {
     }
     #[tokio::test]
     #[ignore]
+    async fn live_spotify() {
+        if std::env::var("SPOTIFY_SP_DC").map_or(true, |t| t.trim().is_empty()) {
+            println!("skipped: set SPOTIFY_SP_DC");
+            return;
+        }
+        track_roundtrip(ProviderId::Spotify).await;
+    }
+    #[tokio::test]
+    #[ignore]
+    async fn live_deezer() {
+        if std::env::var("DEEZER_ARL").map_or(true, |t| t.trim().is_empty()) {
+            println!("skipped: set DEEZER_ARL");
+            return;
+        }
+        track_roundtrip(ProviderId::Deezer).await;
+    }
+    #[tokio::test]
+    #[ignore]
     async fn live_netease() {
         track_roundtrip(ProviderId::Netease).await;
     }
@@ -585,6 +608,24 @@ mod live_tests {
     #[ignore]
     async fn live_album_lrclib() {
         album_roundtrip(ProviderId::Lrclib, "Hail to the Thief (Bonus Tracks)").await;
+    }
+    #[tokio::test]
+    #[ignore]
+    async fn live_album_lrclib_please_please_me() {
+        let ctx = ctx();
+        let albums = search_albums(ProviderId::Lrclib, &ctx, "Please Please Me (Remastered 2009)", "The Beatles").await.unwrap();
+        for a in albums.iter().take(4) {
+            println!("   {} | {} | {:?}{} tracks", a.title, a.artist, a.track_count, if a.track_count_partial { "+" } else { "" });
+        }
+        assert_eq!(albums[0].title, "Please Please Me (Remastered 2009)");
+    }
+    #[tokio::test]
+    #[ignore]
+    async fn live_album_spotify() {
+        if std::env::var("SPOTIFY_SP_DC").map_or(true, |t| t.trim().is_empty()) {
+            return;
+        }
+        album_roundtrip(ProviderId::Spotify, "Hail to the Thief").await;
     }
     #[tokio::test]
     #[ignore]

@@ -1,26 +1,18 @@
-//! Deezer: public API for search/albums (no account), `song.getLyrics` on the
-//! gw-light endpoint for lyrics (requires the `arl` cookie of a logged-in user),
-//! as in OrpheusDL's deezer module.
+//! Deezer: public API for search/albums (no account); lyrics from the GraphQL
+//! API used by the web player (pipe.deezer.com), authenticated with a JWT
+//! obtained from the logged-in user's `arl` cookie.
 
 use super::http::{array_at, client, f64_at, send_json, str_at, u32_at};
 use super::{AlbumCandidate, FetchedLyrics, ProviderContext, ProviderId, TrackCandidate};
 use anyhow::{anyhow, bail, Result};
 use serde_json::{json, Value};
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const PUBLIC_API: &str = "https://api.deezer.com";
-const GW: &str = "https://www.deezer.com/ajax/gw-light.php";
-const SESSION_TTL: Duration = Duration::from_secs(60 * 30);
+const JWT_TTL: Duration = Duration::from_secs(60 * 20);
 
-struct Session {
-    arl: String,
-    client: reqwest::Client,
-    api_token: String,
-    created: Instant,
-}
-
-static SESSION: Mutex<Option<Arc<Session>>> = Mutex::new(None);
+static JWT: Mutex<Option<(String, String, Instant)>> = Mutex::new(None); // (arl, jwt, created)
 
 fn track_to_candidate(t: &Value) -> TrackCandidate {
     TrackCandidate {
@@ -59,6 +51,7 @@ pub async fn search_albums(album: &str, artist: &str) -> Result<Vec<AlbumCandida
             title: str_at(a, "/title").unwrap_or_default(),
             artist: str_at(a, "/artist/name").unwrap_or_default(),
             track_count: u32_at(a, "/nb_tracks"),
+            track_count_partial: false,
             year: None,
         })
         .collect())
@@ -82,72 +75,71 @@ pub async fn album_tracks(album_id: &str) -> Result<Vec<TrackCandidate>> {
         .collect())
 }
 
-async fn gw_call(session: &Session, method: &str, api_token: &str, body: Value) -> Result<Value> {
-    let v = send_json(
-        "Deezer",
-        session
-            .client
-            .post(GW)
-            .query(&[("method", method), ("input", "3"), ("api_version", "1.0"), ("api_token", api_token)])
-            .json(&body),
-    )
-    .await?;
-    if let Some(error) = v.get("error").filter(|e| e.as_object().is_some_and(|o| !o.is_empty())) {
-        bail!("Deezer: {error}");
-    }
-    Ok(v)
-}
-
-async fn session(ctx: &ProviderContext) -> Result<Arc<Session>> {
+/// JWT for Deezer's GraphQL API ("pipe"), obtained with the ARL cookie.
+/// The legacy gw-light `song.getLyrics` method no longer returns lyrics
+/// ("No lyrics id for ... and country ...").
+async fn jwt(ctx: &ProviderContext) -> Result<String> {
     let arl = ctx.settings().deezer_arl.trim().to_owned();
     if arl.is_empty() {
         bail!("Deezer lyrics need your ARL cookie: add it in LRCGet++ settings");
     }
-    if let Some(existing) = SESSION.lock().unwrap().clone() {
-        if existing.arl == arl && existing.created.elapsed() < SESSION_TTL {
-            return Ok(existing);
+    if let Some((cached_arl, token, at)) = JWT.lock().unwrap().clone() {
+        if cached_arl == arl && at.elapsed() < JWT_TTL {
+            return Ok(token);
         }
     }
-
-    let jar = Arc::new(reqwest::cookie::Jar::default());
-    let url: reqwest::Url = "https://www.deezer.com".parse().unwrap();
-    jar.add_cookie_str(&format!("arl={arl}; Domain=.deezer.com; Path=/"), &url);
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(20))
-        .user_agent(super::http::BROWSER_UA)
-        .cookie_provider(jar)
-        .build()?;
-    let mut s = Session {
-        arl: arl.clone(),
-        client,
-        api_token: String::new(),
-        created: Instant::now(),
+    let response = client()
+        .post("https://auth.deezer.com/login/arl?jo=p&rto=c&i=c")
+        .header("Cookie", format!("arl={arl}"))
+        .header("Origin", "https://www.deezer.com")
+        .header("Referer", "https://www.deezer.com/")
+        // Akamai rejects a POST without Content-Length.
+        .header("Content-Length", "0")
+        .send()
+        .await
+        .map_err(|e| anyhow!("Deezer: network error: {}", e.without_url()))?;
+    let status = response.status();
+    let v: Value = response.json().await.unwrap_or(Value::Null);
+    let token = str_at(&v, "/jwt").filter(|t| !t.is_empty());
+    let Some(token) = token else {
+        bail!("Deezer: the ARL cookie is invalid or expired (auth HTTP {status})");
     };
-    let user = gw_call(&s, "deezer.getUserData", "", json!({})).await?;
-    let user_id = f64_at(&user, "/results/USER/USER_ID").unwrap_or(0.0);
-    if user_id == 0.0 {
-        bail!("Deezer: the ARL cookie is invalid or expired");
-    }
-    s.api_token = str_at(&user, "/results/checkForm").ok_or_else(|| anyhow!("Deezer: no api token"))?;
-    let s = Arc::new(s);
-    *SESSION.lock().unwrap() = Some(s.clone());
-    Ok(s)
+    *JWT.lock().unwrap() = Some((arl, token.clone(), Instant::now()));
+    Ok(token)
 }
 
+const LYRICS_QUERY: &str = "query SynchronizedTrackLyrics($trackId: String!) { track(trackId: $trackId) { id lyrics { id text synchronizedLines { lrcTimestamp line milliseconds duration } } } }";
+
 pub async fn fetch_lyrics(ctx: &ProviderContext, id: &str) -> Result<FetchedLyrics> {
-    let s = session(ctx).await?;
-    let v = match gw_call(&s, "song.getLyrics", &s.api_token, json!({ "sng_id": id })).await {
-        Ok(v) => v,
-        Err(e) if e.to_string().contains("DATA_ERROR") || e.to_string().contains("LYRICS") => {
-            return Ok(FetchedLyrics::default())
+    let token = jwt(ctx).await?;
+    let v = send_json(
+        "Deezer",
+        client()
+            .post("https://pipe.deezer.com/api")
+            .bearer_auth(&token)
+            .json(&json!({
+                "operationName": "SynchronizedTrackLyrics",
+                "variables": { "trackId": id },
+                "query": LYRICS_QUERY,
+            })),
+    )
+    .await?;
+    if let Some(errors) = v.get("errors").and_then(Value::as_array).filter(|e| !e.is_empty()) {
+        let message = errors.iter().filter_map(|e| str_at(e, "/message")).collect::<Vec<_>>().join("; ");
+        if message.to_lowercase().contains("jwt") {
+            *JWT.lock().unwrap() = None;
+            bail!("Deezer: session rejected ({message}), retry");
         }
-        Err(e) => return Err(e),
-    };
+        if v.pointer("/data/track/lyrics").map_or(true, Value::is_null) {
+            // e.g. "Lyrics not found": treat as no lyrics, not as an error
+            return Ok(FetchedLyrics::default());
+        }
+    }
 
     let mut synced_lines = Vec::new();
-    for line in array_at(&v, "/results/LYRICS_SYNC_JSON") {
+    for line in array_at(&v, "/data/track/lyrics/synchronizedLines") {
         let text = str_at(line, "/line").unwrap_or_default();
-        if let Some(ts) = str_at(line, "/lrc_timestamp") {
+        if let Some(ts) = str_at(line, "/lrcTimestamp") {
             synced_lines.push(format!("{ts}{text}"));
         } else if let Some(ms) = f64_at(line, "/milliseconds") {
             synced_lines.push(format!("{}{text}", super::format_lrc_timestamp(ms as i64)));
@@ -155,7 +147,7 @@ pub async fn fetch_lyrics(ctx: &ProviderContext, id: &str) -> Result<FetchedLyri
     }
     Ok(FetchedLyrics {
         synced: if synced_lines.is_empty() { None } else { Some(synced_lines.join("\n")) },
-        plain: str_at(&v, "/results/LYRICS_TEXT"),
+        plain: str_at(&v, "/data/track/lyrics/text"),
         ..Default::default()
     })
 }
