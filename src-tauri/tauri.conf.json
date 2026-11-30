@@ -19,6 +19,9 @@
           "Italian"
         ],
         "displayLanguageSelector": false
+      },
+      "wix": {
+        "version": "1.1.1.0"
       }
     },
     "externalBin": [],

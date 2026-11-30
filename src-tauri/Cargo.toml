@@ -1,7 +1,7 @@
 [package]
 name = "lrcget"
-version = "1.1.0"
-description = "LRCGet++: mass-download synced lyrics from LRCLIB and other providers, with Whisper AI sync."
+version = "1.1.1-alpha"
+description = "LRCGet++: mass-download synced lyrics from LRCLIB and other providers."
 authors = ["tranxuanthang", "PPatavini"]
 license = "MIT"
 repository = "https://github.com/PPatavini/LRCGet-PlusPlus"
@@ -43,9 +43,6 @@ tauri-plugin-os = "2.3.2"
 tauri-plugin-shell = "2.3.5"
 tauri-plugin-dialog = "2.7.0"
 tauri-plugin-clipboard-manager = "2.3.2"
-# LRCGet++: local Whisper (whisper.cpp) for AI lyrics sync
-whisper-rs = "0.16"
-whatlang = "0.18"
 # W3C WebDriver server for agent-driven inspection (debug builds only, see AGENTS.md)
 [target.'cfg(debug_assertions)'.dependencies]
 tauri-plugin-webdriver = "0.2"

@@ -1,5 +1,5 @@
-//! Genius: plain lyrics only (no timestamps). Used as the last-resort plain
-//! source for Whisper AI sync. Same anonymous Android-app flow as OrpheusDL.
+//! Genius: plain lyrics only (no timestamps), used as the last-resort plain
+//! lyrics source. Same anonymous Android-app flow as OrpheusDL.
 
 use super::http::{array_at, client, decode_entities, send_json, str_at};
 use super::{FetchedLyrics, ProviderId, TrackCandidate};

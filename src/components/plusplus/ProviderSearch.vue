@@ -200,9 +200,6 @@ const doApply = async r => {
       exportSidecar: exportSidecar.value,
     })
     toast.success(tBackend(res.message))
-    if (!res.hasSynced && res.hasPlain) {
-      toast.info(t('Only plain lyrics: right-click the track → "AI sync (Whisper)" to synchronize them.'))
-    }
     emit('close')
   } catch (e) {
     toast.error(handleProviderError(e))

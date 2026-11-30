@@ -7,8 +7,6 @@ on:
 jobs:
   test:
     runs-on: windows-latest
-    env:
-      LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,9 +26,6 @@ jobs:
     permissions:
       contents: write
     runs-on: windows-latest
-    env:
-      # bindgen (whisper-rs-sys) needs libclang; LLVM is preinstalled on GitHub's Windows runners.
-      LIBCLANG_PATH: 'C:\Program Files\LLVM\bin'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

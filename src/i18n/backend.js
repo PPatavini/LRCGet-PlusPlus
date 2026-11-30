@@ -10,7 +10,6 @@ const it = [
   // download results
   [/^Synced lyrics downloaded from (.+?) \(title (\d+)%, duration (n\/a|\d+%)\)/, 'Testo sincronizzato scaricato da $1 (titolo $2%, durata $3)'],
   [/^Instrumental marker downloaded from (.+?) \(title (\d+)%, duration (n\/a|\d+%)\)/, 'Segnata come strumentale da $1 (titolo $2%, durata $3)'],
-  [/^AI-synced with Whisper \((\d+)% words matched, plain lyrics from (.+?)\)/, 'Sincronizzato con Whisper ($1% di parole riconosciute, testo semplice da $2)'],
   [/^Plain lyrics downloaded from (.+)$/, 'Testo semplice scaricato da $1'],
   [/^Synced lyrics downloaded/, 'Testo sincronizzato scaricato'],
   [/^Plain lyrics downloaded/, 'Testo semplice scaricato'],
@@ -57,8 +56,6 @@ const it = [
   [/This is a Musixmatch guest token \(all zeros\): its lyrics are scrambled\. Use the token of a logged-in account/, 'Questo è un token ospite di Musixmatch (tutti zeri): i suoi testi sono offuscati. Usa il token di un account registrato'],
   [/Musixmatch asked for a captcha \(too many requests\)\. Wait a few minutes and retry\./, 'Musixmatch ha chiesto un captcha (troppe richieste). Attendi qualche minuto e riprova.'],
   [/has no album lookup: use "match track by track" instead/, 'non ha la ricerca per album: usa "Traccia per traccia"'],
-  [/The Whisper model is not downloaded yet: download it in LRCGet\+\+ settings → AI sync/, 'Il modello Whisper non è ancora scaricato: scaricalo nelle impostazioni di LRCGet++ → Sincronizzazione AI'],
-  [/This model is already being downloaded/, 'Il download di questo modello è già in corso'],
 ]
 
 export const backendPatterns = { it }

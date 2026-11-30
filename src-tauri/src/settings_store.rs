@@ -1,4 +1,4 @@
-//! LRCGet++ settings: provider credentials, provider fallback order and AI sync options.
+//! LRCGet++ settings: provider credentials and provider fallback order.
 //!
 //! Stored as a single JSON document in the `plusplus_settings` key/value table
 //! (migration 18) so new options can be added without further schema migrations.
@@ -22,7 +22,7 @@ pub struct PlusSettings {
     pub fallback_providers: Vec<ProviderId>,
     /// Keep looking at the next fallback provider when one only returns plain lyrics.
     pub prefer_synced: bool,
-    /// Use Genius as the last resort for plain lyrics (AI sync input).
+    /// Use Genius as the last resort for plain lyrics.
     pub genius_plain_fallback: bool,
 
     pub musixmatch_token: String,
@@ -49,14 +49,6 @@ pub struct PlusSettings {
     /// Unix timestamp (seconds) when the TIDAL access token expires.
     pub tidal_expires_at: i64,
 
-    /// Whisper model id (see `whisper_sync::models`).
-    pub whisper_model: String,
-    /// ISO-639-1 language code, empty = auto-detect.
-    pub whisper_language: String,
-    /// 0 = automatic (physical cores, max 8).
-    pub whisper_threads: u32,
-    /// Run Whisper automatically during bulk downloads when only plain lyrics were found.
-    pub auto_ai_sync: bool,
 }
 
 impl Default for PlusSettings {
@@ -83,10 +75,6 @@ impl Default for PlusSettings {
             tidal_refresh_token: String::new(),
             tidal_country_code: String::new(),
             tidal_expires_at: 0,
-            whisper_model: "small-q5_1".to_owned(),
-            whisper_language: String::new(),
-            whisper_threads: 0,
-            auto_ai_sync: false,
         }
     }
 }
@@ -105,9 +93,6 @@ impl PlusSettings {
         }
         if self.spotify_redirect_uri.trim().is_empty() {
             self.spotify_redirect_uri = DEFAULT_SPOTIFY_REDIRECT_URI.to_owned();
-        }
-        if self.whisper_model.trim().is_empty() {
-            self.whisper_model = PlusSettings::default().whisper_model;
         }
         self.fallback_providers.dedup();
         self.fallback_providers.retain(|p| *p != ProviderId::Lrclib);
@@ -179,12 +164,12 @@ mod tests {
     fn tolerates_unknown_and_missing_fields() {
         let db = db();
         db.execute(
-            "INSERT INTO plusplus_settings (key, value) VALUES ('settings', '{\"deezerArl\":\"x\",\"futureField\":1}')",
+            "INSERT INTO plusplus_settings (key, value) VALUES ('settings', '{\"deezerArl\":\"x\",\"whisperModel\":\"base\",\"futureField\":1}')",
             [],
         )
         .unwrap();
         let loaded = get_settings(&db).unwrap();
         assert_eq!(loaded.deezer_arl, "x");
-        assert_eq!(loaded.whisper_model, "small-q5_1");
+        assert!(loaded.prefer_synced);
     }
 }

@@ -11,9 +11,6 @@
    Apple Music, TIDAL, Deezer, Musixmatch and Genius (plain lyrics only). The lyrics flows follow the
    [OrpheusDL](https://github.com/OrfiTeam/OrpheusDL) modules (only the lyrics parts, no audio download).
    Bulk "Download lyrics" tries LRCLIB first, then your fallback providers in the order you choose.
-3. **AI sync with Whisper**: when only plain lyrics exist (also from Genius), a local
-   [whisper.cpp](https://github.com/ggerganov/whisper.cpp) model listens to the track and syncs the
-   lyrics line by line. It runs offline on the CPU. Models are downloaded on demand.
 
 ## Download (Windows)
 
@@ -24,16 +21,15 @@ LRCGet++ uses its own app identifier and data folder, so it can be installed nex
 
 ## Language
 
-The interface is available in **English** and **Italian**. It follows the system language, and you can change it in ⋮ → *Providers & AI sync* → *Language*.
+The interface is available in **English** and **Italian**. It follows the system language, and you can change it in ⋮ → *Lyrics providers* → *Language*.
 
 ## Using the new features
 
 | Where | What |
 |-------|------|
-| ⋮ menu → **Providers & AI sync** | Fallback order, credentials, TIDAL login, Whisper models |
+| ⋮ menu → **Lyrics providers** | Fallback order, credentials, TIDAL / Spotify logins, language |
 | Album page → **Album lyrics search** | Pick a provider → *Find album* (exact tracklist) or *Track by track* → review the match % → *Download selected* |
 | Right-click a track → **Search all providers…** | Search/preview/apply from any provider |
-| Right-click a track → **AI sync (Whisper)…** | Sync plain lyrics (found automatically or pasted) and review the result before saving |
 
 ### Provider credentials
 
@@ -49,25 +45,9 @@ The interface is available in **English** and **Italian**. It follows the system
 Credentials are stored only in the local LRCGet++ database and are only sent to their own service.
 Unofficial endpoints can change at any time, and using them may go against a service's terms: use them with your own account.
 
-### Whisper AI sync: what to expect
-
-| Model | Download | Time for a 4-min song (mid-range 8-thread CPU) | RAM |
-|-------|----------|------------------------------------------------|-----|
-| base | 148 MB | ~10–25 s | ~400 MB |
-| small-q5_1 (default) | 190 MB | ~30–75 s | ~700 MB |
-| medium-q5_0 | 539 MB | ~2–4 min | ~1.5 GB |
-| large-v3-turbo-q5_0 | 574 MB | ~2–5 min | ~2 GB |
-
-Whisper **only syncs plain lyrics that already exist** (in your library, from a provider or pasted by you): it never writes
-lyrics itself. It also does not need to transcribe perfectly, because its words are only used as a timing reference. The known lyrics are
-aligned to them with fuzzy matching, and lines it could not hear are interpolated. Clear vocals give
-line timings within a few tenths of a second. Dense mixes, screaming or heavily processed vocals give
-weaker results (the dialog shows how many words were matched). Always check important tracks in the editor.
-
 ### Building
 
-Requirements: Rust, Node.js, Visual Studio Build Tools (MSVC + CMake), and LLVM/libclang for the whisper.cpp bindings
-(`LIBCLANG_PATH` pointing to the folder containing `libclang.dll`).
+Requirements: Rust, Node.js and Visual Studio Build Tools (MSVC).
 
 ```bash
 npm ci

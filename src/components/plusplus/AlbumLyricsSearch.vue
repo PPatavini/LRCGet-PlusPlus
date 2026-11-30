@@ -137,7 +137,6 @@
               <td class="p-1">
                 <span v-if="row.status === 'working'" class="text-neutral-500">…</span>
                 <span v-else-if="row.status === 'synced'" class="text-green-200 font-bold bg-green-800 rounded px-1 py-0.5">{{ $t('Synced') }}</span>
-                <span v-else-if="row.status === 'ai'" class="text-violet-100 font-bold bg-violet-700 rounded px-1 py-0.5" :title="row.message">{{ $t('AI synced') }}</span>
                 <span v-else-if="row.status === 'plain'" class="text-gray-200 font-bold bg-gray-800 rounded px-1 py-0.5">{{ $t('Plain') }}</span>
                 <span v-else-if="row.status === 'instrumental'" class="text-gray-200 font-bold bg-gray-500 rounded px-1 py-0.5">{{ $t('Instr.') }}</span>
                 <span v-else-if="row.status === 'error'" class="text-red-600 dark:text-red-400" :title="row.message">{{ $t('Error') }}</span>
@@ -152,9 +151,6 @@
         <div class="flex flex-col gap-1">
           <CheckboxButton id="pp-album-export" v-model="exportSidecar" name="pp-album-export">
             {{ $t('Write .lrc next to each audio file (same file name)') }}
-          </CheckboxButton>
-          <CheckboxButton id="pp-album-ai" v-model="aiSyncPlain" name="pp-album-ai">
-            {{ $t('AI-sync tracks that only get plain lyrics (Whisper, slow)') }}
           </CheckboxButton>
         </div>
         <div class="flex gap-2">
@@ -176,7 +172,7 @@
 </template>
 
 <script setup>
-import { t, tBackend } from '@/i18n/index.js'
+import { t } from '@/i18n/index.js'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -202,7 +198,6 @@ const error = ref('')
 const progress = ref({ done: 0, total: 0 })
 const progressLabel = ref('')
 const exportSidecar = ref(true)
-const aiSyncPlain = ref(false)
 let unlisten = null
 
 const selectedProvider = computed(() => providers.value.find(p => p.id === provider.value))
@@ -295,23 +290,6 @@ const applySelected = async () => {
       })
       row.status = res.hasSynced ? 'synced' : res.hasPlain ? 'plain' : 'instrumental'
       row.message = res.message
-      if (row.status === 'plain' && aiSyncPlain.value) {
-        progressLabel.value = t('AI-syncing "{title}"', { title: row.local.title })
-        try {
-          const synced = await invoke('ai_sync_track', { trackId: row.local.trackId, plainLyrics: null })
-          await invoke('save_generated_lyrics', {
-            trackId: row.local.trackId,
-            plain: synced.plain,
-            synced: synced.lrc,
-            exportSidecar: exportSidecar.value,
-          })
-          row.status = 'ai'
-          row.message = t('Whisper matched {percent}% of the words', { percent: Math.round(synced.matchedPercent) })
-        } catch (e) {
-          row.message = t('AI sync failed: {error}', { error: tBackend(String(e)) })
-        }
-        progressLabel.value = t('Downloading lyrics')
-      }
       ok += 1
     } catch (e) {
       row.status = 'error'

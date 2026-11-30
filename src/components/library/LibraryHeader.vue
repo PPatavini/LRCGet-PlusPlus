@@ -221,7 +221,7 @@
             <button v-close-popper class="dropdown-item" @click="openPlusSettings">
               <TuneVariant class="text-neutral-800 dark:text-neutral-300" />
               <span class="text-neutral-800 dark:text-neutral-300 text-sm font-bold"
-                >{{ $t('Providers & AI sync') }}</span
+                >{{ $t('Lyrics providers') }}</span
               >
             </button>
             <button v-close-popper class="dropdown-item" @click="$emit('showAbout')">

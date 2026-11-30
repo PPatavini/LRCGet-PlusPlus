@@ -156,12 +156,11 @@ Utils: `src/utils/` (parsing, linting), Composables: `composables/edit-lyrics-v2
 
 ## LRCGet++ UI
 
-- `composables/plusplus.js`: `usePlusPlus()` opens the four modals below (vue-final-modal `useModal`), `loadProviders()` caches `list_lyrics_providers`, last used provider in `localStorage` (`lrcgetpp.lastProvider`), `formatDuration()`.
-- `components/plusplus/PlusSettings.vue`: opened from the header ⋮ menu (**Providers & AI sync**). Fallback order (enable + reorder), credentials, TIDAL device login (polls `tidal_login_poll`), Whisper models (download/delete with progress), language/threads, auto AI sync.
+- `composables/plusplus.js`: `usePlusPlus()` opens the modals below (vue-final-modal `useModal`), `loadProviders()` caches `list_lyrics_providers`, last used provider in `localStorage` (`lrcgetpp.lastProvider`), `formatDuration()`.
+- `components/plusplus/PlusSettings.vue`: opened from the header ⋮ menu (**Lyrics providers**). Fallback order (enable + reorder), credentials, TIDAL device login (polls `tidal_login_poll`), Spotify web-player token and developer app, UI language.
 - `components/plusplus/ProviderSearch.vue`: track context menu → **Search all providers…**. Results show duration/title/album `MatchBadge`s, click to preview, Apply calls `provider_apply_lyrics` (optional sidecar export).
-- `components/plusplus/AlbumLyricsSearch.vue`: album page → **Album lyrics search**. *Find album* (`provider_search_albums` → pick an edition → `provider_match_album` with `remoteAlbumId`) or *Track by track* (no album id). Table rows have a candidate dropdown (best + alternatives), match badges and per-row status; *Download selected* applies sequentially and can AI-sync rows that only got plain lyrics.
-- `components/plusplus/AiSync.vue`: track context menu → **AI sync (Whisper)…**. Prefills plain lyrics via `find_plain_lyrics`, runs `ai_sync_track` with progress, shows the editable LRC and the matched-words %, saves through `save_generated_lyrics`.
-- `TrackItem.vue` context menu gained the two entries above; `AlbumTrackList.vue` gained the album search button; `LibraryHeader.vue` gained the settings entry.
+- `components/plusplus/AlbumLyricsSearch.vue`: album page → **Album lyrics search**. *Find album* (`provider_search_albums` → pick an edition → `provider_match_album` with `remoteAlbumId`) or *Track by track* (no album id). Table rows have a candidate dropdown (best + alternatives), match badges and per-row status; *Download selected* applies sequentially and writes the sidecar files.
+- `TrackItem.vue` context menu gained **Search all providers…**; `AlbumTrackList.vue` gained the album search button; `LibraryHeader.vue` gained the settings entry.
 
 ## Technical Details
 

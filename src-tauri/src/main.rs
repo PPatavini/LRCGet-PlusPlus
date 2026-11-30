@@ -18,7 +18,6 @@ pub mod scanner;
 pub mod settings_store;
 pub mod state;
 pub mod utils;
-pub mod whisper_sync;
 pub mod word_segmentation;
 
 use lrclib::client::{LrclibError, LrclibErrorKind, RetryPolicy};
@@ -762,7 +761,7 @@ async fn download_lyrics(
         .db(|db| db::get_config(db))
         .map_err(|err| err.to_string())?;
     // LRCGet++: LRCLIB first (rate-limit errors still pause the queue), then the
-    // configured fallback providers / Genius / Whisper when no synced lyrics exist.
+    // configured fallback providers / Genius when no synced lyrics exist.
     let lrclib_resolved = match lrclib::get::request_raw(
         &track.title,
         &track.album_name,
@@ -1852,18 +1851,12 @@ async fn main() {
             plusplus_commands::provider_match_album,
             plusplus_commands::provider_fetch_lyrics,
             plusplus_commands::provider_apply_lyrics,
-            plusplus_commands::save_generated_lyrics,
             plusplus_commands::tidal_login_start,
             plusplus_commands::tidal_login_poll,
             plusplus_commands::tidal_logout,
             plusplus_commands::spotify_login,
             plusplus_commands::spotify_logout,
             plusplus_commands::set_spotify_auth_token,
-            plusplus_commands::whisper_list_models,
-            plusplus_commands::whisper_download_model,
-            plusplus_commands::whisper_delete_model,
-            plusplus_commands::find_plain_lyrics,
-            plusplus_commands::ai_sync_track,
         ])
         .setup(|app| {
             let handle = app.handle();

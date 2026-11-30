@@ -131,14 +131,6 @@
           <CloudSearch class="flex-none" />
           <span>{{ $t('Search all providers…') }}</span>
         </button>
-        <button
-          class="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-neutral-800 hover:bg-hoa-1100 hover:text-white dark:text-neutral-200 dark:hover:bg-hoa-1100"
-          role="menuitem"
-          @click="runFromMenu(openAiSync)"
-        >
-          <Waveform class="flex-none" />
-          <span>{{ $t('AI sync (Whisper)…') }}</span>
-        </button>
       </div>
     </Teleport>
   </div>
@@ -153,7 +145,6 @@ import PlaylistEdit from '~icons/mdi/playlist-edit'
 import Replay from '~icons/mdi/replay'
 import FolderOpen from '~icons/mdi/folder-open'
 import CloudSearch from '~icons/mdi/cloud-search'
-import Waveform from '~icons/mdi/waveform'
 import { usePlusPlus } from '@/composables/plusplus.js'
 import { humanDuration } from '../../../utils/human-duration.js'
 import { useSearchLyrics } from '../../../composables/search-lyrics.js'
@@ -185,7 +176,7 @@ const goToArtist = () => {
 const toast = useToast()
 
 const MENU_WIDTH = 220
-const MENU_HEIGHT = 110
+const MENU_HEIGHT = 76
 const contextMenu = ref(null)
 
 const closeContextMenu = () => {
@@ -220,7 +211,7 @@ const openContextMenu = event => {
   window.addEventListener('wheel', closeContextMenu, true)
 }
 
-const { openProviderSearch, openAiSync } = usePlusPlus()
+const { openProviderSearch } = usePlusPlus()
 
 const runFromMenu = action => {
   const current = track.value

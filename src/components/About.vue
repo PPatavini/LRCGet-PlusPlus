@@ -128,17 +128,27 @@ const isUpdateAvailable = computed(() => {
 const isCheckingForUpdate = ref(true)
 
 async function getLatestReleaseInfo() {
+  // Include pre-releases (LRCGet++ alpha builds): /releases/latest ignores them.
   const repo = 'PPatavini/LRCGet-PlusPlus'
-  const apiUrl = `https://api.github.com/repos/${repo}/releases/latest`
+  const apiUrl = `https://api.github.com/repos/${repo}/releases?per_page=10`
 
   const response = await fetch(apiUrl)
   if (!response.ok) {
     throw new Error(`Error: ${response.status}`)
   }
-  const data = await response.json()
+  const releases = (await response.json()).filter(release => !release.draft)
+  if (!releases.length) {
+    throw new Error('No releases')
+  }
+  const newest = releases.reduce((best, release) => {
+    const a = semver.coerce(best.tag_name) && semver.valid(best.tag_name.replace(/^v/, ''))
+    const b = semver.valid(release.tag_name.replace(/^v/, ''))
+    if (!a) return release
+    return b && semver.gt(b, a) ? release : best
+  })
   return {
-    version: data.tag_name,
-    releaseUrl: data.html_url,
+    version: newest.tag_name.replace(/^v/, ''),
+    releaseUrl: newest.html_url,
   }
 }
 

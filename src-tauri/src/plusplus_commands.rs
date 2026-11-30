@@ -1,5 +1,5 @@
 //! Tauri commands added by LRCGet++ (multi-provider search, album matching,
-//! Whisper AI sync) plus the bulk-download fallback chain.
+//! provider logins) plus the bulk-download fallback chain.
 
 use crate::persistent_entities::PersistentTrack;
 use crate::providers::matching::{self, LocalTrackRef, ScoredCandidate};
@@ -8,9 +8,8 @@ use crate::providers::{
 };
 use crate::settings_store::{self, PlusSettings};
 use crate::state::ServiceAccess;
-use crate::{db, export, lyricsfile, whisper_sync};
+use crate::{db, export, lyricsfile};
 use serde::Serialize;
-use std::path::Path;
 use tauri::{AppHandle, Emitter};
 
 fn err<E: std::fmt::Display>(e: E) -> String {
@@ -292,21 +291,6 @@ pub async fn provider_apply_lyrics(
     })
 }
 
-/// Save lyrics produced on the frontend (AI sync preview) for a track.
-#[tauri::command]
-pub async fn save_generated_lyrics(
-    track_id: i64,
-    plain: Option<String>,
-    synced: Option<String>,
-    export_sidecar: bool,
-    app_handle: AppHandle,
-) -> Result<Vec<String>, String> {
-    let track = app_handle.db(|db| db::get_track_by_id(track_id, db)).map_err(err)?;
-    let lyrics = FetchedLyrics { synced, plain, ..Default::default() }.normalized();
-    let content = build_track_lyricsfile(&track, &lyrics)?;
-    save_and_export(&app_handle, &track, &content, export_sidecar)
-}
-
 // ---- TIDAL login -----------------------------------------------------------
 
 #[tauri::command]
@@ -400,132 +384,7 @@ pub async fn spotify_logout(app_handle: AppHandle) -> Result<PlusSettings, Strin
     Ok(settings)
 }
 
-// ---- Whisper ---------------------------------------------------------------
-
-#[tauri::command]
-pub async fn whisper_list_models(app_handle: AppHandle) -> Result<Vec<whisper_sync::WhisperModelInfo>, String> {
-    whisper_sync::list_models(&app_handle).map_err(err)
-}
-
-#[tauri::command]
-pub async fn whisper_download_model(model_id: String, app_handle: AppHandle) -> Result<(), String> {
-    whisper_sync::download_model(&app_handle, &model_id).await.map_err(err)?;
-    Ok(())
-}
-
-#[tauri::command]
-pub async fn whisper_delete_model(model_id: String, app_handle: AppHandle) -> Result<(), String> {
-    whisper_sync::delete_model(&app_handle, &model_id).map_err(err)
-}
-
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct PlainLyricsSource {
-    pub plain: String,
-    pub source: String,
-}
-
-/// Find plain lyrics for a track: library first, then LRCLIB, the fallback providers and Genius.
-async fn find_plain(app: &AppHandle, track: &PersistentTrack, ctx: &ProviderContext) -> Option<PlainLyricsSource> {
-    if let Some(content) = &track.lyricsfile {
-        if let Ok(parsed) = lyricsfile::parse_lyricsfile(content) {
-            if let Some(plain) = parsed.plain_lyrics.filter(|p| !p.trim().is_empty()) {
-                return Some(PlainLyricsSource { plain, source: "library".into() });
-            }
-        }
-    }
-    let settings = ctx.settings();
-    let mut order = vec![ProviderId::Lrclib];
-    order.extend(settings.fallback_providers.iter().copied());
-    if settings.genius_plain_fallback && !order.contains(&ProviderId::Genius) {
-        order.push(ProviderId::Genius);
-    }
-    let local = local_ref(track);
-    for provider in order {
-        match providers::best_match_lyrics(provider, ctx, &local).await {
-            Ok(Some((_, lyrics))) => {
-                if let Some(plain) = lyrics.plain.filter(|p| !p.trim().is_empty()) {
-                    persist(app, ctx);
-                    return Some(PlainLyricsSource { plain, source: provider.name().to_owned() });
-                }
-            }
-            Ok(None) => {}
-            Err(e) => eprintln!("[find_plain] {}: {e}", provider.name()),
-        }
-    }
-    persist(app, ctx);
-    None
-}
-
-#[tauri::command]
-pub async fn find_plain_lyrics(track_id: i64, app_handle: AppHandle) -> Result<Option<PlainLyricsSource>, String> {
-    let track = app_handle.db(|db| db::get_track_by_id(track_id, db)).map_err(err)?;
-    let ctx = load_ctx(&app_handle)?;
-    Ok(find_plain(&app_handle, &track, &ctx).await)
-}
-
-fn transcribe_options(app: &AppHandle, settings: &PlusSettings, prompt: &str) -> Result<whisper_sync::TranscribeOptions, String> {
-    Ok(whisper_sync::TranscribeOptions {
-        model_path: whisper_sync::model_path(app, &settings.whisper_model).map_err(err)?,
-        language: Some(settings.whisper_language.trim().to_lowercase())
-            .filter(|l| !l.is_empty() && l != "auto")
-            .or_else(|| whisper_sync::detect_language(prompt)),
-        threads: settings.whisper_threads,
-        prompt: String::new(),
-    })
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct AiSyncResult {
-    pub lrc: String,
-    pub plain: String,
-    pub plain_source: String,
-    pub matched_percent: f64,
-    pub interpolated_lines: usize,
-    pub total_lines: usize,
-}
-
-#[tauri::command]
-pub async fn ai_sync_track(
-    track_id: i64,
-    plain_lyrics: Option<String>,
-    app_handle: AppHandle,
-) -> Result<AiSyncResult, String> {
-    let track = app_handle.db(|db| db::get_track_by_id(track_id, db)).map_err(err)?;
-    let ctx = load_ctx(&app_handle)?;
-    let source = match plain_lyrics.filter(|p| !p.trim().is_empty()) {
-        Some(plain) => PlainLyricsSource { plain, source: "provided".into() },
-        None => find_plain(&app_handle, &track, &ctx)
-            .await
-            .ok_or("No plain lyrics found for this track (library, LRCLIB, fallback providers, Genius)")?,
-    };
-    let settings = ctx.settings();
-    let options = transcribe_options(&app_handle, &settings, &source.plain)?;
-    let result = whisper_sync::sync_file(
-        &app_handle,
-        Some(track.id),
-        Path::new(&track.file_path),
-        &source.plain,
-        track.duration,
-        options,
-    )
-    .await
-    .map_err(err)?;
-    Ok(AiSyncResult {
-        lrc: result.lrc,
-        plain: source.plain,
-        plain_source: source.source,
-        matched_percent: result.matched_percent,
-        interpolated_lines: result.interpolated_lines,
-        total_lines: result.total_lines,
-    })
-}
-
 // ---- Bulk download fallback --------------------------------------------------
-
-/// Minimum share of matched words for an automatic (unreviewed) AI sync.
-const AUTO_AI_SYNC_MIN_MATCH: f64 = 35.0;
 
 /// Called by `download_lyrics` when LRCLIB has no synced lyrics.
 /// Returns the lyricsfile to save and a log message, or `None` to keep LRCLIB's result.
@@ -586,46 +445,6 @@ pub async fn bulk_fallback(
     }
     persist(app, &ctx);
     let (plain_text, plain_source) = plain?;
-
-    if settings.auto_ai_sync {
-        if let Ok(options) = transcribe_options(app, &settings, &plain_text) {
-            if options.model_path.is_file() {
-                match whisper_sync::sync_file(
-                    app,
-                    Some(track.id),
-                    Path::new(&track.file_path),
-                    &plain_text,
-                    track.duration,
-                    options,
-                )
-                .await
-                {
-                    Ok(result) if result.matched_percent >= AUTO_AI_SYNC_MIN_MATCH => {
-                        let lyrics = FetchedLyrics {
-                            synced: Some(result.lrc),
-                            plain: Some(plain_text.clone()),
-                            ..Default::default()
-                        }
-                        .normalized();
-                        if let Ok(content) = build_track_lyricsfile(track, &lyrics) {
-                            return Some((
-                                content,
-                                format!(
-                                    "AI-synced with Whisper ({:.0}% words matched, plain lyrics from {plain_source})",
-                                    result.matched_percent
-                                ),
-                            ));
-                        }
-                    }
-                    Ok(result) => eprintln!(
-                        "[fallback] AI sync rejected for {} ({:.0}% matched)",
-                        track.title, result.matched_percent
-                    ),
-                    Err(e) => eprintln!("[fallback] AI sync failed for {}: {e}", track.title),
-                }
-            }
-        }
-    }
 
     if plain_source == "LRCLIB" {
         return None; // caller saves LRCLIB's plain lyrics as before

@@ -4,14 +4,12 @@ import { invoke } from '@tauri-apps/api/core'
 import PlusSettings from '@/components/plusplus/PlusSettings.vue'
 import ProviderSearch from '@/components/plusplus/ProviderSearch.vue'
 import AlbumLyricsSearch from '@/components/plusplus/AlbumLyricsSearch.vue'
-import AiSync from '@/components/plusplus/AiSync.vue'
 import SpotifyTokenPrompt from '@/components/plusplus/SpotifyTokenPrompt.vue'
 import { tBackend } from '@/i18n/index.js'
 
 const providers = ref([])
 const providerSearchTrack = ref(null)
 const albumSearchAlbum = ref(null)
-const aiSyncTrack = ref(null)
 const spotifyPromptReason = ref('')
 
 export const SPOTIFY_TOKEN_MARKER = '[spotify-token-expired]'
@@ -86,19 +84,6 @@ export function usePlusPlus() {
     },
   })
 
-  const aiSyncModal = useModal({
-    component: AiSync,
-    attrs: {
-      track: aiSyncTrack,
-      onClose() {
-        aiSyncModal.close()
-      },
-      onClosed() {
-        aiSyncTrack.value = null
-      },
-    },
-  })
-
   const spotifyPromptModal = useModal({
     component: SpotifyTokenPrompt,
     attrs: {
@@ -137,10 +122,6 @@ export function usePlusPlus() {
     openAlbumLyricsSearch: album => {
       albumSearchAlbum.value = album
       albumSearchModal.open()
-    },
-    openAiSync: track => {
-      aiSyncTrack.value = track
-      aiSyncModal.open()
     },
   }
 }
